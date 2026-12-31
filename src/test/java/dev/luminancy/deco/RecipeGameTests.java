@@ -40,11 +40,19 @@ public final class RecipeGameTests {
     }
 
     private void verify() {
-        check(shaped.size() == 252, "Wrong crafting recipe count");
+        check(shaped.size() == 336 && shaped.stream().allMatch(r -> r instanceof ShapedRecipe),
+                "Expected 336 shaped recipes");
         check(recipes.getAllRecipesFor(RecipeType.STONECUTTING).stream()
                 .filter(r -> r.getId().getNamespace().equals(ID)).count() == 264, "Wrong stonecutting count");
         for (Style style : STYLES) {
             var full = item(style, BLOCK);
+            pair(style, BRICKS, BLOCK, null, "##");
+            pair(style, SMALL_BRICKS, BRICKS, null, "##");
+            pair(style, PILLAR, BLOCK, null, "#", "#");
+            pair(style, PILLAR_BASE, PILLAR, BLOCK, "#", "X");
+            pair(style, PILLAR_CAPITAL, PILLAR, BLOCK, "X", "#");
+            pair(style, TRIM, SLAB, null, "##");
+            pair(style, SQUARE_TILE, SLAB, null, "##", "##");
             if (!style.polished()) {
                 if (style.metal() == Metal.NONE) {
                     Item base = style.stone() == Stone.LUMINITE ? Items.STONE : Items.CALCITE;
@@ -52,7 +60,7 @@ public final class RecipeGameTests {
                 }
                 var polished = item(new Style(style.stone(), true, style.metal()), BLOCK);
                 craft(full, null, polished, 4, "##", "##");
-            }
+            } else reject(grid(full, null, 2, 0, 0, "##", "##"));
             for (Form form : Form.values()) {
                 Item output = item(style, form);
                 if (style.metal() == Metal.NONE) {
@@ -77,7 +85,7 @@ public final class RecipeGameTests {
         }
         for (var wrong : List.of(Items.COBBLESTONE, Items.DIORITE))
             reject(grid(wrong,Luminancy.LUMITE_DUST.get(),3,0,0,"###","#X#","###"));
-        check(seen.size() == 516, "Missing or duplicate routes " + seen.size());
+        check(seen.size() == 600, "Missing or duplicate routes " + seen.size());
     }
 
     private static Item item(Style style, Form form) {
@@ -113,21 +121,45 @@ public final class RecipeGameTests {
         }
     }
 
-    private void craft(Item piece, Item center, Item output, int count, String... pattern) {
-        var grid = grid(piece, center, 3,0,0,pattern);
-        var matches = recipes.getRecipesFor(RecipeType.CRAFTING, grid, level);
-        check(matches.size() == 1, "Conflicting or missing recipe " + output + " " + matches);
-        var recipe = matches.get(0);
-        var result = recipe.assemble(grid,level.registryAccess());
-        check(result.is(output) && result.getCount() == count && seen.add(recipe.getId()), "Wrong result " + recipe.getId());
-        check(recipe.getRemainingItems(grid).stream().allMatch(ItemStack::isEmpty), "Remainders " + recipe.getId());
-        if (pattern.length == 2 && pattern[0].length() == 2) {
-            check(recipe.matches(grid(piece,null,2,0,0,pattern), level), "Player grid");
-            for (int x=0; x<2; x++) for (int y=0; y<2; y++)
-                check(recipe.matches(grid(piece,null,3,x,y,pattern),level), "Offset polish");
+    private void pair(Style style, Form result, Form primary, Form secondary, String... pattern) {
+        var source = item(style, primary);
+        var extra = secondary == null ? null : item(style, secondary);
+        craft(source, extra, item(style, result), 2, pattern);
+        for (int size : List.of(2, 3)) {
+            var mixed = grid(source, extra, size, 0, 0, pattern);
+            for (int slot = 0; slot < size * size; slot++) {
+                var original = mixed.getItem(slot);
+                if (original.isEmpty()) continue;
+                Form form = original.is(source) ? primary : secondary;
+                for (var other : STYLES) {
+                    if (other.equals(style)) continue;
+                    mixed.setItem(slot, new ItemStack(item(other, form)));
+                    reject(mixed);
+                }
+                mixed.setItem(slot, original);
+            }
+            if (primary == SLAB) for (var wrong : List.of(BRICK_SLAB, SMALL_BRICK_SLAB))
+                reject(grid(item(style, wrong), null, size, 0, 0, pattern));
         }
-        if (pattern[0].equals("#  "))
-            check(recipe.matches(grid(piece,null,3,0,0,"  #"," ##","###"),level), "Mirrored stairs");
+    }
+
+    private void craft(Item piece, Item extra, Item output, int count, String... pattern) {
+        var mirrored = Arrays.stream(pattern).map(row -> new StringBuilder(row).reverse().toString()).toArray(String[]::new);
+        ResourceLocation id = null;
+        for (int size = 2; size <= 3; size++) {
+            for (int y = 0; y <= size - pattern.length; y++) {
+                for (int x = 0; x <= size - pattern[0].length(); x++) {
+                    var match = match(grid(piece, extra, size, x, y, pattern), output, count);
+                    if (id == null) id = match;
+                    check(id.equals(match), "Different offset recipe " + match);
+                    if (!Arrays.equals(pattern, mirrored))
+                        check(id.equals(match(grid(piece, extra, size, x, y, mirrored), output, count)),
+                                "Different mirror recipe " + id);
+                }
+            }
+        }
+        check(id != null && seen.add(id), "Missing or duplicate recipe " + id);
+        var grid = grid(piece, extra, 3, 0, 0, pattern);
         for (int slot=0; slot<9; slot++) if (grid.getItem(slot).isEmpty()) {
             grid.setItem(slot, new ItemStack(Items.STICK));
             reject(grid);
@@ -135,11 +167,21 @@ public final class RecipeGameTests {
         }
     }
 
-    private TransientCraftingContainer grid(Item piece, Item center, int size, int dx, int dy, String... pattern) {
+    private ResourceLocation match(TransientCraftingContainer grid, Item output, int count) {
+        var matches = recipes.getRecipesFor(RecipeType.CRAFTING, grid, level);
+        check(matches.size() == 1, "Conflicting or missing recipe " + output + " " + matches);
+        var recipe = matches.get(0);
+        var result = recipe.assemble(grid,level.registryAccess());
+        check(result.is(output) && result.getCount() == count, "Wrong result " + recipe.getId());
+        check(recipe.getRemainingItems(grid).stream().allMatch(ItemStack::isEmpty), "Remainders " + recipe.getId());
+        return recipe.getId();
+    }
+
+    private TransientCraftingContainer grid(Item piece, Item extra, int size, int dx, int dy, String... pattern) {
         var grid = new TransientCraftingContainer(FakePlayerFactory.getMinecraft(level).inventoryMenu,size,size);
         for (int y=0; y<pattern.length; y++) for (int x=0; x<pattern[y].length(); x++) {
             char key = pattern[y].charAt(x);
-            if (key != ' ') grid.setItem((dy+y)*size+dx+x, new ItemStack(key == '#' ? piece : center));
+            if (key != ' ') grid.setItem((dy+y)*size+dx+x, new ItemStack(key == '#' ? piece : extra));
         }
         return grid;
     }

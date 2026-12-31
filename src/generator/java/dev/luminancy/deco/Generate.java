@@ -65,7 +65,7 @@ public final class Generate {
             String name = kind == Kind.STAIRS ? "stairs" : kind.name().toLowerCase(Locale.ROOT) + "s";
             for (String type : List.of("blocks", "items")) tag(type + "/" + name, tagged.get(kind));
         }
-        if (all.size() != 204 || crafting != 252 || cutting != 264) throw new IllegalStateException("Catalog count");
+        if (all.size() != 204 || crafting != 336 || cutting != 264) throw new IllegalStateException("Catalog count");
         System.out.printf("Generated %d blocks, %d crafting and %d stonecutting recipes%n", all.size(), crafting, cutting);
     }
 
@@ -91,39 +91,56 @@ public final class Generate {
         String full = NS + style.id(BLOCK);
         if (form == BLOCK && !style.polished()) {
             if (style.metal() == Metal.NONE) {
-                craft(id, "stone", style.stone() == Stone.LUMINITE ? "minecraft:stone" : "minecraft:calcite",
-                        DUST, id, 8, "###", "#X#", "###");
+                ring(id, "stone", style.stone() == Stone.LUMINITE ? "minecraft:stone" : "minecraft:calcite",
+                        DUST, id);
             }
             String polished = new Style(style.stone(), true, style.metal()).id(BLOCK);
-            craft(polished + "_from_polishing", "polish", full, null, polished, 4, "##", "##");
+            shape(polished + "_from_polishing", "polish", full, null, polished, 4, "##", "##");
         }
         if (style.metal() == Metal.NONE) {
             for (var metal : List.of(Metal.GILDED, Metal.PATINATED)) {
                 String result = new Style(style.stone(), style.polished(), metal).id(form);
-                craft(result + "_from_finishing", "finish_" + form.name().toLowerCase(Locale.ROOT),
-                        NS + id, metal == Metal.GILDED ? "minecraft:gold_ingot" : COPPER,
-                        result, 8, "###", "#X#", "###");
+                ring(result + "_from_finishing", "finish_" + form.name().toLowerCase(Locale.ROOT),
+                        NS + id, metal == Metal.GILDED ? "minecraft:gold_ingot" : COPPER, result);
             }
         }
-        if (form != BLOCK) cut(full, id, form.cutCount());
-        if (form.family() == form) return;
+        if (form == BLOCK) return;
+        cut(full, id, form.cutCount());
         String family = NS + style.id(form.family());
-        if (!family.equals(full)) cut(family, id, form.cutCount());
-        switch (form.kind) {
-            case SLAB -> craft(id, "slabs", family, null, id, 6, "###");
-            case STAIRS -> craft(id, "stairs", family, null, id, 4, "#  ", "## ", "###");
-            case WALL -> craft(id, "walls", family, null, id, 6, "###", "###");
+        if (form.family() != form && form.family() != BLOCK) cut(family, id, form.cutCount());
+        switch (form) {
+            case SLAB, BRICK_SLAB, SMALL_BRICK_SLAB -> shape(id, "slabs", family, null, id, 6, "###");
+            case STAIRS, BRICK_STAIRS, SMALL_BRICK_STAIRS -> shape(id, "stairs", family, null, id, 4, "#  ", "## ", "###");
+            case WALL, BRICK_WALL, SMALL_BRICK_WALL -> shape(id, "walls", family, null, id, 6, "###", "###");
+            case BRICKS -> shape(id, "bricks", full, null, id, 2, "##");
+            case SMALL_BRICKS -> shape(id, "small_bricks", NS + style.id(BRICKS), null, id, 2, "##");
+            case PILLAR -> shape(id, "pillars", full, null, id, 2, "#", "#");
+            case PILLAR_BASE -> shape(id, "pillar_bases", NS + style.id(PILLAR), full, id, 2, "#", "X");
+            case PILLAR_CAPITAL -> shape(id, "pillar_capitals", NS + style.id(PILLAR), full, id, 2, "X", "#");
+            case TRIM -> shape(id, "trim", NS + style.id(SLAB), null, id, 2, "##");
+            case SQUARE_TILE -> shape(id, "square_tiles", NS + style.id(SLAB), null, id, 2, "##", "##");
             default -> throw new IllegalStateException(id);
         }
     }
 
-    private static void craft(String id, String group, String source, String center, String result, int count,
+    private static void ring(String id, String group, String source, String center, String result) throws IOException {
+        craft(id, group, source, center, result, 8, "###", "#X#", "###");
+        unlock(id, source, center);
+    }
+
+    private static void shape(String id, String group, String source, String extra, String result, int count,
+                              String... pattern) throws IOException {
+        craft(id, group, source, extra, result, count, pattern);
+        // The pillar alone reveals both end pieces, even before the player has another block.
+        unlock(id, source, null);
+    }
+
+    private static void craft(String id, String group, String source, String extra, String result, int count,
                               String... pattern) throws IOException {
         var key = obj("#", obj("item", source));
-        if (center != null) key.put("X", obj("item", center));
+        if (extra != null) key.put("X", obj("item", extra));
         json(DATA + "recipes/" + id, obj("type", "minecraft:crafting_shaped", "category", "building",
                 "group", NS + group, "pattern", pattern, "key", key, "result", obj("item", NS + result, "count", count)));
-        unlock(id, source, center);
         crafting++;
     }
 

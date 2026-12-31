@@ -63,28 +63,62 @@ public final class Audit {
             count(CLIENT + "models/block/", models.size());
             count(CLIENT + "textures/", sprites.size());
             count(DATA + "loot_tables/", 204);
-            count(DATA + "recipes/", 516);
-            count(DATA + "advancements/", 516);
+            count(DATA + "recipes/", 600);
+            count(DATA + "advancements/", 600);
+            var crafting = new ArrayList<Route>();
             for (String path : paths) {
                 if (!path.startsWith(DATA + "recipes/") || !path.endsWith(".json")) continue;
                 String id = path.substring((DATA + "recipes/").length(),path.length()-5);
                 var advancement = json(DATA + "advancements/recipes/building_blocks/" + id);
                 check(advancement.getAsJsonObject("rewards").getAsJsonArray("recipes").get(0).getAsString()
                         .equals(NS + id), "Unlock " + id);
-                var ingredients = advancement.getAsJsonObject("criteria").getAsJsonObject("ingredients")
-                        .getAsJsonObject("conditions").getAsJsonArray("items");
+                var criterion = advancement.getAsJsonObject("criteria").getAsJsonObject("ingredients");
+                check(criterion.get("trigger").getAsString().equals("minecraft:inventory_changed"), id);
+                var ingredients = criterion.getAsJsonObject("conditions").getAsJsonArray("items");
                 var recipe = json(DATA + "recipes/" + id);
                 var inputs = new HashSet<String>();
-                if (recipe.has("key")) recipe.getAsJsonObject("key").entrySet().forEach(e ->
-                        inputs.add(e.getValue().getAsJsonObject().get("item").getAsString()));
-                else inputs.add(recipe.getAsJsonObject("ingredient").get("item").getAsString());
-                for (var criterion : ingredients)
-                    check(inputs.remove(criterion.getAsJsonObject().getAsJsonArray("items").get(0).getAsString()), id);
+                if (recipe.get("type").getAsString().equals("minecraft:crafting_shaped")) {
+                    recipe.getAsJsonObject("key").entrySet().forEach(e ->
+                            inputs.add(e.getValue().getAsJsonObject().get("item").getAsString()));
+                    String result = recipe.getAsJsonObject("result").get("item").getAsString();
+                    check(expected.contains(result), "Unexpected crafting result " + result);
+                    crafting.add(new Route(Set.copyOf(inputs), result));
+                    // A pillar unlocks both end pieces. The matching full block is still required to craft them.
+                    if (id.endsWith("_pillar_base") || id.endsWith("_pillar_capital")) {
+                        String style = NS + id.substring(0, id.lastIndexOf("_pillar_"));
+                        check(inputs.remove(style + "_block") && inputs.equals(Set.of(style + "_pillar")), id);
+                    }
+                } else {
+                    check(recipe.get("type").getAsString().equals("minecraft:stonecutting"), id);
+                    inputs.add(recipe.getAsJsonObject("ingredient").get("item").getAsString());
+                }
+                for (var ingredient : ingredients) {
+                    var choices = ingredient.getAsJsonObject().getAsJsonArray("items");
+                    check(choices.size() == 1 && inputs.remove(choices.get(0).getAsString()), id);
+                }
                 check(inputs.isEmpty(), "Missing unlock input " + id);
             }
-            System.out.printf("Verified 204 items, %d models, %d sprites and 516 recipe unlocks in %s%n",
+            check(crafting.size() == 336, "Shaped recipe count " + crafting.size());
+            checkCraftingPaths(crafting, expected);
+            System.out.printf("Verified 204 items, %d models, %d sprites and 600 recipe unlocks in %s%n",
                     models.size(),sprites.size(),args[0]);
         }
+    }
+
+    private record Route(Set<String> inputs, String result) {}
+
+    private static void checkCraftingPaths(List<Route> crafting, Set<String> expected) {
+        var available = new HashSet<>(Set.of("minecraft:stone", "minecraft:calcite", "luminancy:lumite_dust",
+                "minecraft:gold_ingot", "luminancy:oxidized_copper_ingot"));
+        boolean changed;
+        do {
+            changed = false;
+            for (var route : crafting)
+                if (available.containsAll(route.inputs())) changed |= available.add(route.result());
+        } while (changed);
+        var missing = new TreeSet<>(expected);
+        missing.removeAll(available);
+        check(missing.isEmpty(), "Unreachable without stonecutting " + missing);
     }
 
     private static java.awt.image.BufferedImage sprite(String id) throws IOException {

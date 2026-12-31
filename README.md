@@ -1,6 +1,8 @@
 # Luminancy Deco
 
-Version 0.2.0 adds 204 decorative blocks, 252 crafting recipes and 264 stonecutting recipes. Luminite is plum purple. Alabastite is warm ivory. Each stone has natural and polished surfaces, with plain, gilded and patinated versions of each.
+Version 0.2.1 includes 204 decorative blocks and 600 recipes. All blocks are obtainable through the 336 crafting recipes. The 264 stonecutting recipes are optional shortcuts.
+
+Luminite is plum purple. Alabastite is warm ivory. Each stone has natural and polished surfaces, with plain, gilded and patinated versions of each.
 
 ## Requirements
 
@@ -24,17 +26,33 @@ Use a 3×3 crafting table for the two base recipes. Luminancy supplies Lumite Du
 | 8 identical pieces without metal | Gold Ingot | 8 gilded pieces of the same type |
 | 8 identical pieces without metal | Oxidized Copper Ingot | 8 patinated pieces of the same type |
 
-Polish four matching natural Blocks in a 2×2 square for four polished Blocks. This works before or after applying metal. Polish the full Blocks before cutting them. All 17 forms accept metal. The finish is permanent.
+Polish four matching natural Blocks in a 2×2 square for four polished Blocks. Polish the full Blocks before shaping them. You can apply metal before or after polishing. All 17 forms accept metal. The finish is permanent.
 
-## Stonecutting and placement
+### Shaping
 
-Cut a full Block into any of the 16 other forms of the same style. Each cut yields one piece, except for slabs and trim, which yield two. Full Bricks and Small Bricks also cut into their own slabs, stairs and walls.
+Match the material, polish and metal on every ingredient. These seven patterns fit anywhere in the personal 2×2 grid or the crafting table. Use ordinary stone Slabs for Trim and Square Tiles. Brick Slabs and Small Brick Slabs won't work.
+
+| Ingredients | Pattern | Result |
+| --- | --- | --- |
+| 2 Blocks | Side by side | 2 Bricks |
+| 2 Bricks | Side by side | 2 Small Bricks |
+| 2 Blocks | Stacked vertically | 2 Pillars |
+| 1 Pillar and 1 Block | Pillar above Block | 2 Pillar Bases |
+| 1 Block and 1 Pillar | Block above Pillar | 2 Pillar Capitals |
+| 2 Slabs | Side by side | 2 Trim |
+| 4 Slabs | Filled 2×2 square | 2 Square Tiles |
+
+Use the crafting table for the following patterns. The result keeps the input's masonry type and finish.
 
 | Material in the crafting table | Pattern | Result |
 | --- | --- | --- |
 | 3 matching Blocks, Bricks or Small Bricks | One row | 6 slabs |
 | 6 matching pieces of the same full form | One, two and three per row, either direction | 4 stairs |
 | 6 matching pieces of the same full form | Two full rows | 6 walls |
+
+## Optional stonecutting and placement
+
+Cut a full Block into any of the 16 other forms of the same style. Each cut yields one piece, except for slabs and trim, which yield two. Full Bricks and Small Bricks also cut into their own slabs, stairs and walls.
 
 Stack a Pillar Base, any number of Pillars and a Pillar Capital vertically. Square Tiles are full blocks with four squares per face.
 
@@ -54,7 +72,7 @@ If ForgeGradle reports a certificate validation error on Windows, retry the Grad
 
 The build uses the Luminancy version from the adjacent checkout when its Minecraft and Forge versions match. Otherwise it uses `luminancy_version` from `gradle.properties`. The selected version must be available in local Maven as `dev.luminancy:luminancy`.
 
-The build generates resources and validates the distributable JAR in `build/libs/`. The GameTest server checks dependencies, recipes after a data reload, creative entries, placement, wall and stair connections, drops and waterlogging. Tests and their empty structure stay out of the JAR. Use `-PgameTestDirectory=run/withAutomatons` to run with additional development mods installed in that directory.
+The build validates the JAR in `build/libs/`, including recipe unlocks and crafting paths from the five starting ingredients to all 204 blocks. The GameTest server checks both crafting grids and the stonecutter after a data reload, dependencies, creative entries, placement, wall and stair connections, drops and waterlogging. Tests and their empty structure stay out of the JAR. Use `-PgameTestDirectory=run/withAutomatons` to run with additional development mods installed in that directory.
 
 ## Project layout
 
