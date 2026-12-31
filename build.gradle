@@ -1,0 +1,72 @@
+plugins {
+    id 'net.minecraftforge.gradle' version "${forgegradle_version}"
+}
+
+version = mod_version
+group = mod_group_id
+base.archivesName = mod_id
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+minecraft {
+    mappings channel: mapping_channel, version: minecraft_version
+    runs {
+        configureEach {
+            workingDirectory project.file("run/${name}")
+            property 'forge.logging.console.level', 'info'
+            mods {
+                "${mod_id}" { source sourceSets.main }
+            }
+        }
+        client {}
+        server { args '--nogui' }
+        gameTestServer {
+            workingDirectory project.file(project.findProperty('gameTestDirectory') ?: 'run/gameTestServer')
+            property 'forge.enabledGameTestNamespaces', mod_id
+            mods {
+                "${mod_id}" { source sourceSets.test }
+            }
+        }
+    }
+}
+
+repositories {
+    mavenLocal { content { includeGroup 'dev.luminancy' } }
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    // Use the paired checkout's published version when the projects are side by side.
+    def parentProperties = file('../Luminancy/gradle.properties')
+    def parentVersion = luminancy_version
+    if (parentProperties.isFile() && !gradle.startParameter.projectProperties.containsKey('luminancy_version')) {
+        def parentMod = new Properties()
+        parentProperties.withInputStream { parentMod.load(it) }
+        if (parentMod.mod_id == 'luminancy' && parentMod.minecraft_version == minecraft_version
+                && parentMod.forge_version == forge_version) {
+            parentVersion = parentMod.mod_version
+        }
+    }
+    implementation fg.deobf("dev.luminancy:luminancy:${parentVersion}")
+}
+
+tasks.named('processResources', ProcessResources) {
+    def metadata = [
+        mod_id: mod_id, mod_name: mod_name, mod_version: mod_version,
+        mod_license: mod_license, loader_version_range: loader_version_range,
+        forge_version: forge_version, minecraft_version: minecraft_version,
+        luminancy_version: luminancy_version
+    ]
+    inputs.properties metadata
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) { expand metadata }
+}
+
+tasks.named('jar', Jar) {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    manifest.attributes('Implementation-Title': mod_name, 'Implementation-Version': mod_version)
+    finalizedBy 'reobfJar'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}

@@ -1,0 +1,16 @@
+/.gradle/
+/build/
+/logs/
+/run/
+/out/
+/bin/
+/.idea/
+/.vscode/
+/.settings/
+/.classpath
+/.project
+*.iml
+*.launch
+__pycache__/
+.DS_Store
+Thumbs.db
