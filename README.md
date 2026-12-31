@@ -1,6 +1,6 @@
 # Luminancy Deco
 
-Version 0.3.0 includes 204 architectural blocks and 19 furnishings. All 223 blocks are obtainable through 355 crafting recipes. The 264 stonecutting recipes are optional shortcuts for architecture.
+Version 0.3.1 includes 204 architectural blocks and 18 furnishings. All 222 blocks are obtainable through 354 crafting recipes. The 264 stonecutting recipes are optional shortcuts for architecture.
 
 Luminite is plum purple. Alabastite is warm ivory. Each stone has natural and polished surfaces, with plain, gilded and patinated versions of each.
 
@@ -15,11 +15,16 @@ Luminite is plum purple. Alabastite is warm ivory. Each stone has natural and po
 
 Install Luminancy and Luminancy Deco separately on the client and server. Automatons is optional.
 
+## Upgrading from 0.3.0
+
+The Crystal Ball and its recipe have been removed. Back up existing worlds before upgrading. Placed Crystal Balls and inventory copies will disappear.
+
 ## Furnishings
 
-Place tabletop pieces on the **Empty Bench** from Deco. The Tabletop Wand Display, Crystal Ball, Globe, three Ingredient Jars, Candelabra, Stacked Tomes and Scales require this bench. Existing Luminancy workstations keep their own interactions. Use a vertical wall for the Wall Wand Display, Potion Wall Shelf and Glass-Doored Wall Cabinet. Leave two blocks of vertical space for the Standing Apothecary.
+Place furnishings like regular blocks, including on the Empty Bench. The original Luminancy tables and benches remain excluded. Wall pieces face out from the clicked side, or toward you when placed from above or below. The Standing Apothecary needs two clear cells.
 
-- **Floating Candle** — Hold it in your off hand, sneak and right-click. Look in the direction of the adjacent space. A blocked target leaves the candle in your hand.
+- **Floating Candle** — Place normally or hold it in your off hand, sneak and right-click to suspend one in the direction you face. A blocked target leaves the candle in your hand.
+- **Stacked Tomes** — Each placement selects one of six layouts. Place a second pile on top to fill the block and continue stacking above it. Breaking a double pile returns both items.
 - **Wand displays and Display Pedestal** — Right-click to deposit one item. Use an empty hand to retrieve it. Displays accept a Luminance Wand of any rank. The pedestal accepts any item or block.
 - **Globe** — Right-click to spin. The sphere slows to a stop.
 - **Storage** — Right-click to open. Each position on the Potion Wall Shelf holds one potion. The cabinet holds four stacks. Both halves of the apothecary open the same ten slots. Jars hold one type at a time, up to 16, 32 or 64 items or the item's own limit, whichever is lower. Breaking storage drops its contents separately.
@@ -41,7 +46,6 @@ Use a crafting table or the normal crafting grid on Luminancy's Artisan's Bench.
 | Small Ingredient Jar | `.S. / V.V / .V.` | S Dark Oak Slab, V Glass Pane | 1 |
 | Medium Ingredient Jar | `VJV / .V.` | V Glass Pane, J empty Small Ingredient Jar | 1 |
 | Large Ingredient Jar | `VMV / .V.` | V Glass Pane, M empty Medium Ingredient Jar | 1 |
-| Crystal Ball | `A.A / ALA / .G.` | A Binding Glass Pane, L Infused Lumite Shard, G Gold Ingot | 1 |
 | Globe | `.R. / BQD / GSG` | R Iron Gear, B Blue Dye, Q Compass, D Green Dye, G Gold Ingot, S Dark Oak Slab | 1 |
 | Display Pedestal | `.L. / GYG / Y.Y` | L Infused Lumite Shard, G Gold Ingot, Y Polished Crying Obsidian | 1 |
 | Stacked Tomes | `K / K / K` | K Book | 1 |
@@ -93,7 +97,7 @@ Cut a full Block into any of the 16 other forms of the same style. Each cut yiel
 
 Stack a Pillar Base, any number of Pillars and a Pillar Capital vertically. Square Tiles are full blocks with four squares per face.
 
-Place Trim on a sturdy vertical face. Click at or above the midpoint for the upper molding, or below it for the lower molding. Removing the support drops the trim. Use a pickaxe to recover the blocks.
+Place Trim on a side above or below the midpoint to choose its height. Placing on a floor selects the lower molding and placing under a ceiling selects the upper molding. Use a pickaxe to recover the blocks.
 
 ## Build
 
@@ -109,7 +113,7 @@ If ForgeGradle reports a certificate validation error on Windows, retry the Grad
 
 The build uses the Luminancy version from the adjacent checkout when its Minecraft and Forge versions match. Otherwise it uses `luminancy_version` from `gradle.properties`. The selected version must be available in local Maven as `dev.luminancy:luminancy`.
 
-The build validates the JAR in `build/libs/`, including 619 recipe unlocks, the 204 architecture crafting paths and the 19 furniture recipes. The GameTest server checks both crafting grids, the Artisan's Bench, the stonecutter, dependencies, creative entries, placement, storage, drops and waterlogging. Tests and their empty structure stay out of the JAR. Use `-PgameTestDirectory=run/withAutomatons` to run with additional development mods installed in that directory.
+The build validates the JAR in `build/libs/`, including 618 recipe unlocks, the 204 architecture crafting paths and the 18 furniture recipes. The GameTest server checks both crafting grids, the Artisan's Bench, the stonecutter, dependencies, creative entries, placement, storage, drops and waterlogging. Tests and their empty structure stay out of the JAR. Use `-PgameTestDirectory=run/withAutomatons` to run with additional development mods installed in that directory.
 
 ## Project layout
 

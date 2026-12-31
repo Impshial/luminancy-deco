@@ -1,6 +1,7 @@
 package dev.luminancy.deco;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.util.*;
 import static dev.luminancy.deco.Furnishing.*;
 import static dev.luminancy.deco.Generate.*;
@@ -14,13 +15,27 @@ final class FurnitureModels {
     static void generate(Furnishing f) throws IOException {
         String name = f.id();
         var m = new FurnitureModels();
-        if (f == DISPLAY_PEDESTAL) {
-            json(ASSETS + "models/block/" + name, obj("parent", "luminancy:block/pylon"));
+        if (f == STACKED_TOMES) {
+            tomes();
+            return;
+        }
+        if (f == CRYING_OBSIDIAN_OBELISK || f == LUMINITE_OBELISK || f == ALABASTITE_OBELISK) {
+            obelisk(f);
         } else {
             m.build(f);
             m.model(name, 0, 16, false);
         }
         String item = name;
+        if (f.candle()) {
+            // The in-world renderer supplies live flames. The item has a fixed lit silhouette.
+            for (var wick : f.wicks()) {
+                double x = wick.x(), y = wick.y();
+                m.part("saffron",x-.625,y,7.375,x+.625,y+1.25,8.625);
+                m.part("wax",x-.25,y+1.25,7.75,x+.25,y+2,8.25);
+            }
+            item += "_inventory";
+            m.model(item, 0, 16, false);
+        }
         if (f == STANDING_APOTHECARY) {
             m.model(name + "_upper", 16, 32, false);
             item += "_inventory";
@@ -46,7 +61,10 @@ final class FurnitureModels {
             rotation += 90;
         }
         json(ASSETS+"blockstates/"+name, obj("variants", states));
-        json(ASSETS+"models/item/"+name, obj("parent", NS+"block/"+item));
+        var icon = obj("parent", NS+"block/"+item);
+        if (f == FLOATING_CANDLE) icon.put("display", obj("gui", obj("rotation", List.of(15,30,0),
+                "translation", List.of(0,7.5,0), "scale", List.of(1.85,1.85,1.85))));
+        json(ASSETS+"models/item/"+name, icon);
     }
 
     private void model(String name, int min, int max, boolean tallItem) throws IOException {
@@ -58,8 +76,7 @@ final class FurnitureModels {
             String material = p.material;
             double y = Math.max(min,p.y), b = Math.min(max,p.b);
             textures.putIfAbsent(material, switch (material) {
-                case "crying" -> "minecraft:block/crying_obsidian";
-                case "luminite", "alabastite" -> NS+"block/"+material+"_block_top";
+                case "pylon_side", "pylon_plate", "pylon_inner" -> "luminancy:block/"+material;
                 default -> NS+"block/furn_"+material;
             });
             var faces = obj();
@@ -77,10 +94,6 @@ final class FurnitureModels {
                         v = 16 * (p.b-b) / (p.b-p.y);
                         h = 16 * (b-y) / (p.b-p.y);
                     }
-                } else if (material.equals("orb") && !cap) {
-                    u = (u-3)*1.6;
-                    v = (13-b)*1.6;
-                    h *= 1.6; w *= 1.6;
                 }
                 faces.put(side, obj("texture", "#"+material, "uv", List.of(u,v,u+w,v+h)));
             }
@@ -146,20 +159,78 @@ final class FurnitureModels {
         return band.charAt(Math.floorMod(column, band.length()));
     }
 
-    private void sphere(String material, int bottom) {
-        for (int i = 0; i < 10; i++) {
-            int radius = new int[]{2,3,4,4,5,5,4,4,3,2}[i];
-            int flat = new int[]{1,2,2,3,2,2,3,2,2,1}[i];
-            int y = bottom+i;
-            part(material,8-radius,y,8-flat,8+radius,y+1,8+flat);
-            part(material,8-flat,y,8-radius,8+flat,y+1,8-flat);
-            part(material,8-flat,y,8+flat,8+flat,y+1,8+radius);
-            if (radius-flat > 1) for (int sign : new int[]{-1,1}) {
-                int z = sign == 1 ? 8+flat : 9-radius;
-                part(material,9-radius,y,z,8-flat,y+1,z+radius-flat-1);
-                part(material,8+flat,y,z,7+radius,y+1,z+radius-flat-1);
+    // One mesh shared by all three stones. Consecutive rings make the plinth, shaft and pyramid.
+    private static void obelisk(Furnishing f) throws IOException {
+        String texture = switch (f) {
+            case CRYING_OBSIDIAN_OBELISK -> "minecraft:block/crying_obsidian";
+            case LUMINITE_OBELISK -> NS+"block/luminite_block_top";
+            case ALABASTITE_OBELISK -> NS+"block/alabastite_block_top";
+            default -> throw new IllegalArgumentException(f.id());
+        };
+        json(ASSETS+"models/block/"+f.id(), obj("parent","minecraft:block/block", "loader","forge:obj",
+                "model",NS+"models/obelisk.obj", "automatic_culling",false, "emissive_ambient",false,
+                "textures",obj("stone",texture,"particle","#stone")));
+        if (f != CRYING_OBSIDIAN_OBELISK) return;
+
+        Files.writeString(file(ASSETS+"models/obelisk.mtl"), "newmtl stone\nKd 1 1 1\nforge_TintIndex -1\nmap_Kd #stone\n");
+        var mesh = new StringBuilder("mtllib obelisk.mtl\nusemtl stone\n");
+        double[][] rings = {{0,6},{.625,6},{.625,5},{1.125,5},{1.125,4},{2,4},{2,3},{14,2}};
+        for (double[] ring : rings) {
+            double r = ring[1]/2;
+            for (int i=0; i<4; i++) {
+                double x = (i==0 || i==3) ? 8-r : 8+r;
+                double z = i<2 ? 8+r : 8-r;
+                mesh.append("v ").append(x/16).append(" ").append(ring[0]/16).append(" ").append(z/16).append("\n");
             }
         }
+        mesh.append("v 0.5 1 0.5\nvt 0 0\nvt 0.375 0\nvt 0.375 0.375\nvt 0 0.375\nf 1/1 4/4 3/3 2/2\n");
+        for (int row=0; row<rings.length; row++) {
+            double y = rings[row][0], width = rings[row][1];
+            boolean tip = row == rings.length-1;
+            double h = tip ? 16-y : rings[row+1][0]-y;
+            if (h==0) h = (width-rings[row+1][1])/2;
+            double u = .5-width/32, v = y/16;
+            mesh.append("vt "+u+" "+v+"\nvt "+(1-u)+" "+v+"\nvt "+(tip?.5:1-u)+" "+(v+h/16)+"\nvt "+u+" "+(v+h/16)+"\n");
+            int uv = 5+row*4;
+            for (int i=0; i<4; i++) {
+                int a = 1+row*4+i, b = 1+row*4+(i+1)%4;
+                mesh.append("f "+a+"/"+uv+" "+b+"/"+(uv+1)+" ");
+                if (tip) mesh.append((4*rings.length+1)+"/"+(uv+2));
+                else mesh.append((b+4)+"/"+(uv+2)+" "+(a+4)+"/"+(uv+3));
+                mesh.append("\n");
+            }
+        }
+        Files.writeString(file(ASSETS+"models/obelisk.obj"), mesh);
+    }
+
+    private static void tomes() throws IOException {
+        var parts = new ArrayList<>();
+        for (int variant=0; variant<TOME_VARIANTS; variant++) {
+            for (boolean upper : new boolean[]{false,true}) {
+                var m = new FurnitureModels();
+                String name = STACKED_TOMES.id()+"_"+variant+(upper ? "_upper" : "");
+                String[] covers = {"wine","jade","indigo","ebony","walnut"};
+                int count = variant%2 == 0 ? 3 : 4;
+                double y = upper ? 8 : 0;
+                for (int i=0; i<count; i++) {
+                    double w = 12 - (i+variant)%3, d = 10 - (variant*2+i)%3;
+                    double x = 8 - w/2 + ((i+variant)%3-1)*.5;
+                    double z = 8 - d/2 + ((2*i+variant)%3-1)*.5;
+                    double h = count==4 ? 2 : (i==variant%3 ? 3 : 2.5);
+                    m.book(x,y,z,w,d,h,covers[(variant+2*i)%covers.length]);
+                    y += h;
+                }
+                m.model(name,0,16,false);
+                int rotation = 0;
+                for (String facing : List.of("south","west","north","east")) {
+                    parts.add(obj("when", obj("facing",facing,upper?"top":"bottom",String.valueOf(upper?variant+1:variant)),
+                            "apply", obj("model",NS+"block/"+name,"y",rotation)));
+                    rotation += 90;
+                }
+            }
+        }
+        json(ASSETS+"blockstates/stacked_tomes", obj("multipart", parts));
+        json(ASSETS+"models/item/stacked_tomes", obj("parent",NS+"block/stacked_tomes_0"));
     }
 
     private void build(Furnishing f) {
@@ -200,18 +271,13 @@ final class FurnitureModels {
                     for (double a : new double[]{z-1.5,z+.75}) part(GOLD,x-.75,y+3.5,a,x+.75,y+5,a+.75);
                 }
             }
-            case GLOBE, CRYSTAL_BALL -> {
+            case GLOBE -> {
                 tier(DARK,8,0,1); tier(GOLD,7,1,.5); tier(WOOD,5,1.5,1); tier(GOLD,6,2.5,.5);
-                if (f == CRYSTAL_BALL) {
-                    sphere("orb",3);
-                    for (int x : new int[]{4,11}) for (int z : new int[]{4,11}) part(GOLD,x,2.5,z,x+1,5,z+1);
-                } else {
-                    tier(GOLD,1,3,1); tier(GOLD,1,14,2);
-                    part(GOLD,2,3,7.5,7.5,4,8.5);
-                    part(GOLD,1,4,7.5,2,14,8.5);
-                    part(GOLD,2,14.5,7.5,7.5,15.5,8.5);
-                    part(GOLD,1.5,14,7.5,3,14.5,8.5);
-                }
+                tier(GOLD,1,3,1); tier(GOLD,1,14,2);
+                part(GOLD,2,3,7.5,7.5,4,8.5);
+                part(GOLD,1,4,7.5,2,14,8.5);
+                part(GOLD,2,14.5,7.5,7.5,15.5,8.5);
+                part(GOLD,1.5,14,7.5,3,14.5,8.5);
             }
             case SMALL_INGREDIENT_JAR, MEDIUM_INGREDIENT_JAR, LARGE_INGREDIENT_JAR -> {
                 int w = f.jarWidth();
@@ -219,9 +285,6 @@ final class FurnitureModels {
                 tier(DARK,w-2,w,.5); tier("cork",w-2,w+.5,1.5);
             }
             case GLASS_WALL_CABINET, STANDING_APOTHECARY, POTION_WALL_SHELF -> cabinet(f);
-            case STACKED_TOMES -> {
-                book(2,0,3,12,10,"wine"); book(3,2.25,4,11,9,"jade"); book(2.5,4.5,3.5,10,8,"indigo");
-            }
             case SCALES -> {
                 tier(DARK,6,0,1); tier(GOLD,4,1,1); tier(GOLD,1,2,10); tier("jade",2,11,1.5);
                 part(GOLD,2,10,7.5,14,11,8.5);
@@ -235,11 +298,16 @@ final class FurnitureModels {
                     part(GOLD,x-1.5,3.5,6.5,x+1.5,4,9.5);
                 }
             }
-            case CRYING_OBSIDIAN_OBELISK, LUMINITE_OBELISK, ALABASTITE_OBELISK -> {
-                String stone = f == CRYING_OBSIDIAN_OBELISK ? "crying" : f == LUMINITE_OBELISK ? "luminite" : "alabastite";
-                tier(stone,12,0,1.5); tier(stone,10,1.5,1.5);
-                tier(stone,8,3,3); tier(stone,7,6,3); tier(stone,6,9,3);
-                for (int i=0;i<4;i++) tier(stone,5-i*1.25,12+i,1);
+            case DISPLAY_PEDESTAL -> {
+                String stone = "pylon_side", plate = "pylon_plate";
+                tier(stone,14,0,1.25); tier(stone,12,1.25,1.25); tier(stone,11,2.5,.5);
+                tier(plate,10.5,3,.5); tier("pylon_inner",8,3.5,5.5);
+                for (double x : new double[]{3,11.5}) for (double z : new double[]{3,7.25,11.5})
+                    part(stone,x,3.5,z,x+1.5,9,z+1.5);
+                for (double z : new double[]{3,11.5}) part(stone,7.25,3.5,z,8.75,9,z+1.5);
+                tier(plate,10.5,9,.5); tier(stone,11,9.5,.5); tier(stone,12,10,.5);
+                tier(stone,14,10.5,1); tier(stone,11,11.5,1.5);
+                tier(plate,12,13,.5); tier(stone,12,13.5,2.5);
             }
             default -> throw new IllegalArgumentException(f.id());
         }
@@ -258,32 +326,34 @@ final class FurnitureModels {
             for (int x : new int[]{0,15}) part(DARK,x,0,z,x+1,height,front);
             part(DARK,1,height-1, z+1,15,height,front);
             part(GOLD,0,height-1,front,16,height-.5,front+.15);
-            part(DARK,1,0,z+1,15,tall ? 1.5 : .75,front);
-            part("glass",1,1,front-.5,15,height-1,front-.25);
-            part(WOOD,7.5,1,front-.25,8.5,height-1,front);
+            double bottom = f.shelfY(f.rows-1);
+            part(DARK,1,0,z+1,15,bottom-.75,front);
+            part(DARK,1,bottom-.75,front-.875,15,bottom,front);
+            // Seat the two panes between the stiles, clear of the shelf nosing and bottom rail.
+            for (double x : new double[]{1,8.5}) part("glass",x,bottom,front-.5,x+6.5,height-1,front-.25);
+            part(WOOD,7.5,bottom,front-.65,8.5,height-1,front);
             for (double x : new double[]{6.75,8.5})
                 part(GOLD,x,height/2.-1,front,x+.75,height/2.+1,front+.5);
         }
         for (int i=0;i<f.rows;i++) {
             double y = f.shelfY(i);
-            part(WOOD,open ? 0 : 1,y-.75,open ? 2 : z+1,open ? 16 : 15,y,open ? front : front-.5);
+            double edge = open ? front : front-.875;
+            part(WOOD,open ? 0 : 1,y-.75,open ? 2 : z+1,open ? 16 : 15,y,edge);
             if (open) part(WOOD,1,y-.75,0,15,y,2);
-            part(GOLD,1,y-.5,open ? front : front-.55,15,y-.25,open ? front+.1 : front-.5);
+            if (open || i < f.rows-1) part(GOLD,1,y-.5,edge,15,y-.25,edge+.1);
         }
     }
 
     private void candle(double x, int y, int h) {
         part("wax",x-1,y,7,x+1,y+h,9);
         part(DARK,x-.25,y+h,7.75,x+.25,y+h+.75,8.25);
-        part("saffron",x-.625,y+h+.75,7.375,x+.625,y+h+2,8.625);
-        part("wax",x-.25,y+h+2,7.75,x+.25,y+h+2.75,8.25);
     }
 
-    private void book(double x, double y, double z, double w, double d, String binding) {
-        for (double h : new double[]{y,y+1.75}) part(binding,x,h,z,x+w,h+.5,z+d);
-        part("paper",x+.25,y+.5,z+.25,x+w-.25,y+1.75,z+d-1);
-        part(binding,x,y+.5,z+d-1,x+w,y+1.75,z+d);
-        for (double a : new double[]{x+1,x+w-1.5}) part(GOLD,a,y,z+d,a+.5,y+2.25,z+d+.1);
+    private void book(double x, double y, double z, double w, double d, double height, String binding) {
+        for (double h : new double[]{y,y+height-.5}) part(binding,x,h,z,x+w,h+.5,z+d);
+        part("paper",x+.25,y+.5,z+.25,x+w-.25,y+height-.5,z+d-1);
+        part(binding,x,y+.5,z+d-1,x+w,y+height-.5,z+d);
+        for (double a : new double[]{x+1,x+w-1.5}) part(GOLD,a,y,z+d,a+.5,y+height,z+d+.1);
         part(GOLD,x+w*.38,y+.75,z+d,x+w*.62,y+1.5,z+d+.1);
     }
 }

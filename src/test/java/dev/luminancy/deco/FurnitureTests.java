@@ -55,7 +55,7 @@ public final class FurnitureTests {
                 h.assertTrue((level.getBlockEntity(pos.above())!=null)==piece.dynamic(),"Entity " + piece);
                 if (piece==CANDELABRA) h.assertTrue(level.getBlockState(pos.above()).getLightEmission(level,pos.above())==15,"Light");
                 level.removeBlock(pos.above(),false);
-                for (var support : List.of(Industry.ARTISAN.get(), VestmentsBench.BLOCK.get(), Blocks.STONE)) {
+                for (var support : List.of(Industry.ARTISAN.get(), VestmentsBench.BLOCK.get())) {
                     level.setBlockAndUpdate(pos,support.defaultBlockState());
                     h.assertTrue(!state.canSurvive(level,pos.above()), "Wrong bench " + piece);
                 }
@@ -63,20 +63,59 @@ public final class FurnitureTests {
             }
         }
         level.removeBlock(pos,false);
-        for (var piece : List.of(WALL_WAND_DISPLAY,POTION_WALL_SHELF,GLASS_WALL_CABINET)) {
+        for (var piece : Furnishing.values()) {
             for (var side : Direction.values()) {
                 var support = pos.relative(side.getOpposite());
                 level.setBlockAndUpdate(support,Blocks.STONE.defaultBlockState());
                 var state = block(piece).getStateForPlacement(click(player,piece,support,side));
-                if (side.getAxis().isVertical()) h.assertTrue(state==null,"Wall on vertical " + side);
-                else {
-                    h.assertTrue(state!=null && state.getValue(HORIZONTAL_FACING)==side,"Wall " + side);
-                    level.setBlockAndUpdate(pos,state);
+                if (piece==STANDING_APOTHECARY && side==Direction.DOWN) {
+                    h.assertTrue(state==null,"Apothecary needs two free cells");
+                } else {
+                    h.assertTrue(state!=null,"Placement " + piece + " " + side);
+                    if (piece.wall() && side.getAxis().isHorizontal())
+                        h.assertTrue(state.getValue(HORIZONTAL_FACING)==side,"Wall " + side);
                 }
                 level.removeBlock(support,false);
-                h.assertTrue(level.isEmptyBlock(pos),"Wall support loss " + side);
             }
+            for (var old : List.of(Industry.ARTISAN.get(), VestmentsBench.BLOCK.get())) {
+                level.setBlockAndUpdate(pos.below(),old.defaultBlockState());
+                h.assertTrue(block(piece).getStateForPlacement(click(player,piece,pos.below(),Direction.UP))==null,
+                        "Placed on Luminancy workstation " + piece);
+            }
+            level.removeBlock(pos.below(),false);
         }
+        h.succeed();
+    }
+
+    @GameTest(template="empty")
+    public static void tomePiles(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = FakePlayerFactory.getMinecraft(level);
+        var pos = h.absolutePos(new BlockPos(1,1,1));
+        player.setPos(pos.south(2).getCenter());
+        level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
+        var book = block(STACKED_TOMES);
+        var item = (BlockItem)book.asItem();
+        var variants = new java.util.HashSet<Integer>();
+        for (int i=0; i<32; i++) {
+            var ctx = click(player,STACKED_TOMES,pos.below(),Direction.UP);
+            h.assertTrue(item.place(ctx).consumesAction(),"First pile");
+            var single = level.getBlockState(pos);
+            int layout = single.getValue(FurnitureBlock.Tomes.BOTTOM);
+            variants.add(layout);
+            h.assertTrue(single.getShape(level,pos).max(Direction.Axis.Y)==.5,"Half height");
+            h.assertTrue(item.place(click(player,STACKED_TOMES,pos,Direction.UP)).consumesAction(),"Second pile");
+            var pair = level.getBlockState(pos);
+            h.assertTrue(pair.getValue(FurnitureBlock.Tomes.BOTTOM)==layout && pair.getValue(FurnitureBlock.Tomes.TOP)>0
+                    && pair.getShape(level,pos).max(Direction.Axis.Y)==1,"Two independent piles");
+            var drops = Block.getDrops(pair,level,pos,null);
+            h.assertTrue(drops.size()==1 && drops.get(0).is(item) && drops.get(0).getCount()==2,"Both piles returned");
+            h.assertTrue(item.place(click(player,STACKED_TOMES,pos,Direction.UP)).consumesAction()
+                    && level.getBlockState(pos.above()).is(book),"Third pile");
+            level.removeBlock(pos.above(),false);
+            level.removeBlock(pos,false);
+        }
+        h.assertTrue(variants.size()>1,"Repeated placement should vary");
         h.succeed();
     }
 
@@ -269,7 +308,7 @@ public final class FurnitureTests {
         l.setBlockAndUpdate(pos.above(),Blocks.STONE.defaultBlockState());
         h.assertTrue(b.getStateForPlacement(click(p,STANDING_APOTHECARY,pos.below(),Direction.UP))==null,"Blocked upper");
         l.removeBlock(pos.above(),false);
-        for (var breakAt : List.of(pos,pos.above(),pos.below())) {
+        for (var breakAt : List.of(pos,pos.above())) {
             var ctx = click(p,STANDING_APOTHECARY,pos.below(),Direction.UP);
             h.assertTrue(((BlockItem)b.asItem()).place(ctx).consumesAction(),"Tall placement");
             var be = entity(l,pos);
@@ -286,8 +325,7 @@ public final class FurnitureTests {
             first.clicked(5,0,ClickType.PICKUP,p);
             h.assertTrue(second.getSlot(5).getItem().isEmpty(),"Shared inventory");
             first.clicked(5,0,ClickType.PICKUP,p);
-            if (breakAt.equals(pos.below())) l.removeBlock(breakAt,false);
-            else p.gameMode.destroyBlock(breakAt);
+            p.gameMode.destroyBlock(breakAt);
             h.assertTrue(l.isEmptyBlock(pos) && l.isEmptyBlock(pos.above()) && !first.stillValid(p),"Cleanup " + breakAt);
             var drops = l.getEntitiesOfClass(ItemEntity.class,new AABB(pos).inflate(1.1));
             for (var item : List.of(b.asItem(),Items.DIAMOND,Items.GOLD_INGOT,Items.EMERALD)) {

@@ -5,11 +5,13 @@ import static net.minecraft.world.level.block.state.properties.BlockStatePropert
 import static net.minecraft.world.level.block.state.properties.DoubleBlockHalf.*;
 
 import java.util.EnumMap;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.core.*;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.*;
@@ -31,6 +33,8 @@ class FurnitureBlock extends HorizontalDirectionalBlock {
 
     static Block create(Furnishing piece) {
         if (piece == STANDING_APOTHECARY) return new Apothecary();
+        if (piece == STACKED_TOMES) return new Tomes();
+        if (piece.candle()) return new Candle(piece);
         return piece.dynamic() ? new Interactive(piece) : new FurnitureBlock(piece);
     }
 
@@ -39,7 +43,7 @@ class FurnitureBlock extends HorizontalDirectionalBlock {
             case FLOATING_CANDLE -> Blocks.CANDLE;
             case GLASS_WALL_CABINET, EMPTY_BENCH, STANDING_APOTHECARY, POTION_WALL_SHELF,
                     TABLETOP_WAND_DISPLAY, WALL_WAND_DISPLAY, GLOBE -> Blocks.DARK_OAK_PLANKS;
-            case SMALL_INGREDIENT_JAR, MEDIUM_INGREDIENT_JAR, LARGE_INGREDIENT_JAR, CRYSTAL_BALL -> Blocks.GLASS;
+            case SMALL_INGREDIENT_JAR, MEDIUM_INGREDIENT_JAR, LARGE_INGREDIENT_JAR -> Blocks.GLASS;
             case STACKED_TOMES -> Blocks.BOOKSHELF;
             case CANDELABRA, SCALES -> Blocks.GOLD_BLOCK;
             default -> Blocks.STONE_BRICKS;
@@ -64,26 +68,25 @@ class FurnitureBlock extends HorizontalDirectionalBlock {
 
     private static VoxelShape outline(Furnishing piece) {
         return switch (piece) {
-            case FLOATING_CANDLE -> box(6.5,0,6.5,9.5,8,9.5);
+            case FLOATING_CANDLE -> box(6.5,2,6.5,9.5,12,9.5);
             case TABLETOP_WAND_DISPLAY -> box(1,0,5,15,5,11);
             case WALL_WAND_DISPLAY -> box(1,5,0,15,11,4);
-            case CRYSTAL_BALL -> Shapes.or(box(4,0,4,12,3,12),box(3,3,3,13,13,13));
             case GLOBE -> Shapes.or(box(4,0,4,12,3,12),box(2,3,2,14,16,14));
             case POTION_WALL_SHELF -> box(0,0,0,16,15,5);
-            case GLASS_WALL_CABINET -> box(0,0,0,16,16,7);
-            case STANDING_APOTHECARY -> box(0,0,3,16,16,13);
+            case GLASS_WALL_CABINET -> box(0,0,0,16,16,7.5);
+            case STANDING_APOTHECARY -> box(0,0,3,16,16,13.5);
             case SMALL_INGREDIENT_JAR, MEDIUM_INGREDIENT_JAR, LARGE_INGREDIENT_JAR -> {
                 int r = piece.jarWidth()/2;
                 yield Shapes.or(box(8-r,0,8-r,8+r,2*r,8+r),box(9-r,2*r,9-r,7+r,2*r+2,7+r));
             }
             case EMPTY_BENCH -> Shapes.or(box(0,12,0,16,16,16), box(1,0,1,4,12,4),
                     box(12,0,1,15,12,4), box(1,0,12,4,12,15), box(12,0,12,15,12,15));
-            case DISPLAY_PEDESTAL -> Shapes.or(box(0,0,0,16,2.5,16),box(4,2.5,4,12,10,12),
-                    box(0,10,0,16,11.5,16),box(1,11.5,1,15,16,15));
+            case DISPLAY_PEDESTAL -> Shapes.or(box(1,0,1,15,3.5,15),box(3,3.5,3,13,9,13),
+                    box(1,9,1,15,11.5,15),box(2,11.5,2,14,16,14));
             case CANDELABRA -> Shapes.or(box(5,0,5,11,2,11),box(7,2,7,9,14,9),box(1,6,6,15,12,10));
-            case STACKED_TOMES -> box(2,0,3,14,7,13);
+            case STACKED_TOMES -> box(1.5,0,2.5,14.5,8,13.5);
             case SCALES -> Shapes.or(box(5,0,5,11,12,11),box(0,3,5,16,11,11));
-            default -> Shapes.or(box(2,0,2,14,3,14),box(4,3,4,12,11,12),box(5,11,5,11,16,11));
+            default -> Shapes.or(box(5,0,5,11,2,11),box(6.5,2,6.5,9.5,14,9.5),box(7,14,7,9,16,9));
         };
     }
 
@@ -102,33 +105,26 @@ class FurnitureBlock extends HorizontalDirectionalBlock {
 
     @Override public BlockState getStateForPlacement(BlockPlaceContext ctx) {
         Direction facing = ctx.getHorizontalDirection().getOpposite();
-        if (piece.wall()) {
-            facing = ctx.getClickedFace();
-            if (facing.getAxis().isVertical() || ctx.replacingClickedOnBlock()) return null;
-        }
+        if (piece.wall() && ctx.getClickedFace().getAxis().isHorizontal()) facing = ctx.getClickedFace();
         var state = defaultBlockState().setValue(FACING, facing);
         return state.canSurvive(ctx.getLevel(), ctx.getClickedPos()) ? state : null;
     }
 
-    @Override public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
-        if (piece == FLOATING_CANDLE) return true;
-        Direction side = piece.wall() ? state.getValue(FACING) : Direction.UP;
-        var support = pos.relative(side.getOpposite());
-        var surface = level.getBlockState(support);
-        if (piece.tabletop()) return surface.is(LuminancyDeco.block(EMPTY_BENCH));
-        if (surface.getBlock() instanceof dev.luminancy.WorkshopBlock
-                || surface.getBlock() instanceof dev.luminancy.VestmentsBench) return false;
-        return surface.isFaceSturdy(level, support, side);
+    static boolean workstation(BlockState state) {
+        return state.getBlock() instanceof dev.luminancy.WorkshopBlock
+                || state.getBlock() instanceof dev.luminancy.VestmentsBench;
     }
 
-    @Override public BlockState updateShape(BlockState state, Direction side, BlockState other,
-                                            LevelAccessor level, BlockPos pos, BlockPos neighbor) {
-        return canSurvive(state, level, pos) ? state : Blocks.AIR.defaultBlockState();
+    @Override public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
+        if (workstation(level.getBlockState(pos.below()))) return false;
+        return !piece.wall() || !workstation(level.getBlockState(pos.relative(state.getValue(FACING).getOpposite())));
     }
 
     // Forge calls onItemUseFirst before Block.use, including the parent's wand modes.
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void interceptHolder(PlayerInteractEvent.RightClickBlock event) {
+        if (event.getEntity().isShiftKeyDown() && event.getItemStack().getItem() instanceof BlockItem)
+            return;
         if (event.getLevel().getBlockState(event.getPos()).getBlock() instanceof FurnitureBlock block
                 && block.piece.holder() && event.getUseBlock() != Event.Result.DENY) {
             event.setUseItem(Event.Result.DENY);
@@ -138,6 +134,54 @@ class FurnitureBlock extends HorizontalDirectionalBlock {
 
     static boolean upper(BlockState state) {
         return state.hasProperty(DOUBLE_BLOCK_HALF) && state.getValue(DOUBLE_BLOCK_HALF) == UPPER;
+    }
+
+    static final class Tomes extends FurnitureBlock {
+        static final IntegerProperty BOTTOM = IntegerProperty.create("bottom", 0, TOME_VARIANTS-1);
+        static final IntegerProperty TOP = IntegerProperty.create("top", 0, TOME_VARIANTS);
+
+        private static final VoxelShape FULL = box(1.5,0,2.5,14.5,16,13.5);
+        private static final VoxelShape FULL_TURNED = box(2.5,0,1.5,13.5,16,14.5);
+
+        Tomes() {
+            super(STACKED_TOMES);
+            registerDefaultState(defaultBlockState().setValue(BOTTOM, 0).setValue(TOP, 0));
+        }
+
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+            super.createBlockStateDefinition(builder);
+            builder.add(BOTTOM, TOP);
+        }
+
+        @Override public boolean canBeReplaced(BlockState state, BlockPlaceContext ctx) {
+            return state.getValue(TOP) == 0 && ctx.getItemInHand().is(asItem())
+                    && (!ctx.replacingClickedOnBlock() || ctx.getClickedFace() == Direction.UP);
+        }
+
+        @Override public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+            var current = ctx.getLevel().getBlockState(ctx.getClickedPos());
+            int layout = ctx.getLevel().random.nextInt(TOME_VARIANTS);
+            if (current.is(this)) return current.setValue(TOP, layout+1);
+            var state = super.getStateForPlacement(ctx);
+            return state == null ? null : state.setValue(BOTTOM, layout);
+        }
+
+        @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+            if (state.getValue(TOP) == 0) return super.getShape(state,level,pos,ctx);
+            return state.getValue(FACING).getAxis() == Direction.Axis.Z ? FULL : FULL_TURNED;
+        }
+    }
+
+    private static final class Candle extends FurnitureBlock implements EntityBlock {
+        Candle(Furnishing piece) { super(piece); }
+
+        @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+            return new FurnitureEntity(pos, state);
+        }
+
+        @Override public RenderShape getRenderShape(BlockState state) {
+            return piece == FLOATING_CANDLE ? RenderShape.INVISIBLE : RenderShape.MODEL;
+        }
     }
 
     private static class Interactive extends FurnitureBlock implements EntityBlock {

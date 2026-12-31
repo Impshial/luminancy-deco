@@ -214,7 +214,7 @@ public final class BuildingGameTests {
     }
 
     @GameTest(template = "empty")
-    public static void trimFacesSupportAndDrops(GameTestHelper h) {
+    public static void trimFacesAndDrops(GameTestHelper h) {
         var l = h.getLevel();
         var support = h.absolutePos(CENTER);
         for (var style : STYLES) {
@@ -223,8 +223,10 @@ public final class BuildingGameTests {
                 var p = support.relative(side);
                 l.setBlockAndUpdate(support,Blocks.STONE.defaultBlockState());
                 for (var vertical : List.of(Direction.UP,Direction.DOWN)) {
-                    h.assertTrue(trim.getStateForPlacement(click(l,trim,support,vertical,.5)) == null, "Vertical hit");
-                    h.assertTrue(trim.getStateForPlacement(click(l,trim,p,vertical,.5)) == null, "Replaceable hit");
+                    var placed = trim.getStateForPlacement(click(l,trim,support,vertical,.5));
+                    h.assertTrue(placed != null && placed.getValue(HALF) == (vertical == Direction.UP ? Half.BOTTOM : Half.TOP),
+                            "Vertical trim " + vertical);
+                    h.assertTrue(trim.getStateForPlacement(click(l,trim,p,vertical,.5)) != null, "Replaceable hit");
                 }
                 var state = trim.getStateForPlacement(click(l,trim,support,side,y));
                 h.assertTrue(state != null && state.getValue(HORIZONTAL_FACING) == side
@@ -241,7 +243,8 @@ public final class BuildingGameTests {
                         && state.mirror(Mirror.LEFT_RIGHT).getValue(HORIZONTAL_FACING) == Mirror.LEFT_RIGHT.mirror(side)
                         && state.mirror(Mirror.FRONT_BACK).getValue(HALF) == state.getValue(HALF), "Trim transform");
                 l.removeBlock(support,false);
-                h.assertTrue(l.isEmptyBlock(p), "Floating trim");
+                h.assertTrue(l.getBlockState(p).is(trim), "Trim persisted");
+                l.destroyBlock(p,true);
                 var items = l.getEntitiesOfClass(ItemEntity.class,new AABB(p).inflate(.5));
                 h.assertTrue(items.size() == 1 && items.get(0).getItem().is(trim.asItem())
                         && items.get(0).getItem().getCount() == 1, "Trim drops " + items);

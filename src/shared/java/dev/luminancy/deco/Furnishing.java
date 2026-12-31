@@ -7,7 +7,6 @@ public enum Furnishing {
     FLOATING_CANDLE("Floating Candle"),
     TABLETOP_WAND_DISPLAY("Tabletop Wand Display"),
     WALL_WAND_DISPLAY("Wall Wand Display"),
-    CRYSTAL_BALL("Crystal Ball"),
     GLOBE("Globe"),
     POTION_WALL_SHELF("Potion Wall Shelf", 3, 2, 1),
     SMALL_INGREDIENT_JAR("Small Ingredient Jar", 1, 1, 16),
@@ -24,6 +23,7 @@ public enum Furnishing {
     LUMINITE_OBELISK("Luminite Obelisk"),
     ALABASTITE_OBELISK("Alabastite Obelisk");
 
+    public static final int TOME_VARIANTS = 6;
     public final String title;
     public final int columns, rows, limit;
 
@@ -40,7 +40,7 @@ public enum Furnishing {
     public boolean wall() { return this == WALL_WAND_DISPLAY || this == POTION_WALL_SHELF || this == GLASS_WALL_CABINET; }
     public boolean tabletop() {
         return switch (this) {
-            case TABLETOP_WAND_DISPLAY, CRYSTAL_BALL, GLOBE, SMALL_INGREDIENT_JAR, MEDIUM_INGREDIENT_JAR,
+            case TABLETOP_WAND_DISPLAY, GLOBE, SMALL_INGREDIENT_JAR, MEDIUM_INGREDIENT_JAR,
                     LARGE_INGREDIENT_JAR, CANDELABRA, STACKED_TOMES, SCALES -> true;
             default -> false;
         };
@@ -48,8 +48,14 @@ public enum Furnishing {
     public boolean wand() { return this == WALL_WAND_DISPLAY || this == TABLETOP_WAND_DISPLAY; }
     public boolean holder() { return wand() || this == DISPLAY_PEDESTAL; }
     public boolean storage() { return columns > 0; }
-    public boolean dynamic() { return storage() || holder() || this == GLOBE; }
+    public boolean candle() { return this == FLOATING_CANDLE || this == CANDELABRA; }
+    public boolean dynamic() { return storage() || holder() || this == GLOBE || candle(); }
     public int slots() { return holder() ? 1 : rows * columns; }
+    public record Wick(double x, double y) {}
+    private static final java.util.List<Wick> SINGLE = java.util.List.of(new Wick(8,5.75));
+    private static final java.util.List<Wick> TRIPLE = java.util.List.of(new Wick(3,12.75),new Wick(8,13.75),new Wick(13,12.75));
+    public java.util.List<Wick> wicks() { return this == FLOATING_CANDLE ? SINGLE : TRIPLE; }
+
     public int light() { return this == FLOATING_CANDLE ? 3 : this == CANDELABRA ? 15 : 0; }
 
     public String tool() {

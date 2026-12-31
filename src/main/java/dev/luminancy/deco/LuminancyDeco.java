@@ -26,6 +26,7 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.registries.MissingMappingsEvent;
 
 @Mod(LuminancyDeco.ID)
 public final class LuminancyDeco {
@@ -65,6 +66,7 @@ public final class LuminancyDeco {
                 .icon(() -> new ItemStack(CATALOG.get("gilded_luminite_pillar_base").get()))
                 .displayItems((parameters, output) -> CATALOG.values().forEach(block -> output.accept(block.get())))
                 .build());
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(LuminancyDeco::removedFurniture);
         var bus = context.getModEventBus();
         bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() ->
                 CraftingHelper.register(EmptyFurnitureIngredient.ID, EmptyFurnitureIngredient.SERIALIZER)));
@@ -77,6 +79,14 @@ public final class LuminancyDeco {
         var parent = ModList.get().getModContainerById(Luminancy.MOD_ID).orElseThrow().getModInfo();
         LogUtils.getLogger().info("Loaded {} {} with {} {}", mod.getDisplayName(), mod.getVersion(),
                 parent.getDisplayName(), parent.getVersion());
+    }
+
+    // Retire only the two Crystal Ball mappings from 0.3.0. Keep Forge's handling of unrelated missing IDs.
+    private static void removedFurniture(MissingMappingsEvent event) {
+        for (var entry : event.getMappings(Registries.BLOCK, ID))
+            if (entry.getKey().getPath().equals("crystal_ball")) entry.warn();
+        for (var entry : event.getMappings(Registries.ITEM, ID))
+            if (entry.getKey().getPath().equals("crystal_ball")) entry.warn();
     }
 
     private static Block create(Style style, Form form) {

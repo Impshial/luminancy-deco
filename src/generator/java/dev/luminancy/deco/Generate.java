@@ -86,11 +86,17 @@ public final class Generate {
 
     private static void loot(String id, boolean slab) throws IOException {
         var entry = obj("type", "minecraft:item", "name", NS + id);
+        if (id.equals(Furnishing.STACKED_TOMES.id())) {
+            var single = obj("condition", "minecraft:block_state_property", "block", NS + id, "properties", obj("top", "0"));
+            entry.put("functions", List.of(obj("function", "minecraft:set_count", "count", 2,
+                    "conditions", List.of(obj("condition", "minecraft:inverted", "term", single))),
+                    obj("function", "minecraft:explosion_decay")));
+        }
         if (id.equals(Furnishing.STANDING_APOTHECARY.id())) {
             entry.put("conditions", List.of(obj("condition", "minecraft:block_state_property",
                     "block", NS + id, "properties", obj("half", "lower"))));
         }
-        for (var piece : Furnishing.values()) if (id.equals(piece.id()) && piece.dynamic())
+        for (var piece : Furnishing.values()) if (id.equals(piece.id()) && piece.dynamic() && !piece.candle())
             entry.put("functions", List.of(obj("function", "minecraft:copy_name", "source", "block_entity")));
         var pool = obj("rolls", 1, "entries", List.of(entry));
         if (slab) {
@@ -99,7 +105,7 @@ public final class Generate {
             entry.put("functions", List.of(
                     obj("function", "minecraft:set_count", "count", 2, "conditions", List.of(twice)),
                     obj("function", "minecraft:explosion_decay")));
-        } else pool.put("conditions", List.of(obj("condition", "minecraft:survives_explosion")));
+        } else if (!id.equals(Furnishing.STACKED_TOMES.id())) pool.put("conditions", List.of(obj("condition", "minecraft:survives_explosion")));
         json(DATA + "loot_tables/blocks/" + id, obj("type", "minecraft:block", "pools", List.of(pool)));
     }
 

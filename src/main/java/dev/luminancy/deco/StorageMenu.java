@@ -6,7 +6,8 @@ import net.minecraft.world.item.ItemStack;
 
 final class StorageMenu extends AbstractContainerMenu {
     final Furnishing piece;
-    final int playerY;
+    static final int INVENTORY_X = 12;
+    final int divider;
     private final FurnitureEntity.Contents contents;
 
     StorageMenu(int id, Inventory player, Furnishing piece) {
@@ -18,16 +19,17 @@ final class StorageMenu extends AbstractContainerMenu {
         this.contents = contents;
         piece = contents.piece;
         for (int i = 0; i < piece.slots(); i++) {
-            int x = 80 + (i % piece.columns) * 18 - (piece.columns - 1) * 9;
-            addSlot(new Slot(contents, i, x, 20 + (i / piece.columns) * 18) {
+            int x = 84 + (i % piece.columns) * 18 - (piece.columns - 1) * 9;
+            addSlot(new Slot(contents, i, x, 26 + (i / piece.columns) * 18) {
                 @Override public boolean mayPlace(ItemStack stack) { return contents.canPlaceItem(getContainerSlot(), stack); }
                 @Override public int getMaxStackSize(ItemStack stack) { return Math.min(piece.limit, stack.getMaxStackSize()); }
             });
         }
-        playerY = 35 + 18 * piece.rows;
+        divider = 32 + 18 * piece.rows;
+        int playerY = divider + 18;
         for (int row = 0; row < 3; row++) for (int x = 0; x < 9; x++)
-            addSlot(new Slot(player, 9 + row * 9 + x, 8 + x * 18, playerY + row * 18));
-        for (int x = 0; x < 9; x++) addSlot(new Slot(player, x, 8 + x * 18, playerY + 58));
+            addSlot(new Slot(player, 9 + row * 9 + x, INVENTORY_X + x * 18, playerY + row * 18));
+        for (int x = 0; x < 9; x++) addSlot(new Slot(player, x, INVENTORY_X + x * 18, playerY + 58));
     }
 
     @Override public boolean stillValid(Player player) { return contents.stillValid(player); }

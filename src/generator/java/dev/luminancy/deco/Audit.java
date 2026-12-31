@@ -15,7 +15,7 @@ public final class Audit {
     private static final String CLIENT = "assets/luminancy_deco/";
     private static final String DATA = "data/luminancy_deco/";
     private static final Set<String> FURNISHINGS = Set.of(("floating_candle tabletop_wand_display wall_wand_display "
-            + "crystal_ball globe potion_wall_shelf small_ingredient_jar medium_ingredient_jar large_ingredient_jar "
+            + "globe potion_wall_shelf small_ingredient_jar medium_ingredient_jar large_ingredient_jar "
             + "empty_bench glass_wall_cabinet standing_apothecary display_pedestal candelabra stacked_tomes scales "
             + "crying_obsidian_obelisk luminite_obelisk alabastite_obelisk").split(" "));
     private static final String[] STYLES = ("luminite gilded_luminite patinated_luminite polished_luminite "
@@ -66,7 +66,7 @@ public final class Audit {
             }
             model(NS + "block/globe_sphere");
             int blocks = expected.size() + FURNISHINGS.size();
-            check(blocks == 223 && lang.size() == blocks + 1 && lang.has("itemGroup.luminancy_deco"), "Translations");
+            check(blocks == 222 && lang.size() == blocks + 1 && lang.has("itemGroup.luminancy_deco"), "Translations");
             checkAccents();
             tags("blocks/mineable/pickaxe", picks);
             tags("blocks/mineable/axe", axes);
@@ -137,11 +137,11 @@ public final class Audit {
                 check(inputs.isEmpty(), "Missing unlock input " + id);
             }
             check(crafting.size() == 336 && cutting == 264, "Architecture recipe counts");
-            check(outputs.size() == 19 && furnishings.size() == 19, "Furniture recipe count");
+            check(outputs.size() == 18 && furnishings.size() == 18, "Furniture recipe count");
             count(DATA + "advancements/", crafting.size() + cutting + furnishings.size());
             checkCraftingPaths(crafting, expected);
             checkFurniturePaths(furnishings, outputs);
-            System.out.printf("Verified 223 items, %d models, %d sprites and 619 recipe unlocks in %s%n",
+            System.out.printf("Verified 222 items, %d models, %d sprites and 618 recipe unlocks in %s%n",
                     models.size(),sprites.size(),args[0]);
         }
     }
@@ -152,7 +152,7 @@ public final class Audit {
         var available = new HashSet<>(Set.of(NS+"luminite_block", NS+"alabastite_block"));
         for (var item : "candle gold_ingot gold_nugget dark_oak_planks dark_oak_slab stick glass_pane compass blue_dye green_dye book chain crying_obsidian".split(" "))
             available.add("minecraft:" + item);
-        for (var item : "infused_glowstone_dust steel_ingot binding_glass_pane infused_lumite_shard iron_gear polished_crying_obsidian".split(" "))
+        for (var item : "infused_glowstone_dust steel_ingot infused_lumite_shard iron_gear polished_crying_obsidian".split(" "))
             available.add("luminancy:" + item);
         expand(routes, outputs, available);
     }
@@ -220,16 +220,12 @@ public final class Audit {
         check(id.startsWith(NS + "block/"), id);
         if (!models.add(id)) return;
         var model = json(CLIENT + "models/" + id.substring(NS.length()));
-        if (id.equals(NS+"block/display_pedestal")) {
-            check(model.get("parent").getAsString().equals("luminancy:block/pylon"), id);
-            return;
-        }
         var textures = model.getAsJsonObject("textures");
         check(textures.has("particle"), id);
         for (var entry : textures.entrySet()) {
             String sprite = entry.getValue().getAsString();
             if (sprite.startsWith("#")) { check(textures.has(sprite.substring(1)), sprite); continue; }
-            if (sprite.equals("minecraft:block/crying_obsidian")) continue;
+            if (sprite.equals("minecraft:block/crying_obsidian") || sprite.startsWith("luminancy:block/pylon_")) continue;
             check(sprite.startsWith(NS + "block/"), sprite);
             if (sprites.add(sprite)) {
                 String path = CLIENT + "textures/" + sprite.substring(NS.length()) + ".png";
@@ -239,6 +235,12 @@ public final class Audit {
                     check(image.getHeight() == 32 && image.getWidth() == 32, path);
                 }
             }
+        }
+        if (id.endsWith("_obelisk")) {
+            check(model.get("loader").getAsString().equals("forge:obj")
+                    && model.get("model").getAsString().equals(NS+"models/obelisk.obj")
+                    && paths.contains(CLIENT+"models/obelisk.obj") && paths.contains(CLIENT+"models/obelisk.mtl"), id);
+            return;
         }
         for (var box : model.getAsJsonArray("elements")) {
             for (var face : box.getAsJsonObject().getAsJsonObject("faces").entrySet()) {

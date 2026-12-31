@@ -23,7 +23,6 @@ final class FurnitureRecipes {
             case 'O' -> "minecraft:crying_obsidian";
             case 'F' -> "luminancy:infused_glowstone_dust";
             case 'I' -> "luminancy:steel_ingot";
-            case 'A' -> "luminancy:binding_glass_pane";
             case 'L' -> "luminancy:infused_lumite_shard";
             case 'R' -> "luminancy:iron_gear";
             case 'Y' -> "luminancy:polished_crying_obsidian";
@@ -52,7 +51,6 @@ final class FurnitureRecipes {
         shape(SMALL_INGREDIENT_JAR, 'V', " S ", "V V", " V ");
         shape(MEDIUM_INGREDIENT_JAR, 'J', "VJV", " V ");
         shape(LARGE_INGREDIENT_JAR, 'M', "VMV", " V ");
-        shape(CRYSTAL_BALL, 'L', "A A", "ALA", " G ");
         shape(GLOBE, 'Q', " R ", "BQD", "GSG");
         shape(DISPLAY_PEDESTAL, 'Y', " L ", "GYG", "Y Y");
         shape(STACKED_TOMES, 'K', "K", "K", "K");

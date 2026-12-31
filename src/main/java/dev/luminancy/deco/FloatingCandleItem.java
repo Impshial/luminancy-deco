@@ -57,11 +57,9 @@ final class FloatingCandleItem extends BlockItem {
     }
 
     @Override public InteractionResult useOn(UseOnContext context) {
-        if (!(context instanceof Gesture)) return InteractionResult.PASS;
+        if (!(context instanceof Gesture)) return super.useOn(context);
         var placement = new BlockPlaceContext(context);
         if (!placement.getClickedPos().equals(context.getClickedPos())) return InteractionResult.FAIL;
         return super.place(placement);
     }
-
-    @Override public InteractionResult place(BlockPlaceContext context) { return InteractionResult.FAIL; }
 }

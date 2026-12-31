@@ -21,7 +21,6 @@ final class FurnitureArt {
         paint("glass", 0xc4faff);
         paint("ocean", 0x247fe0);
         paint("land", 0x54bd4a);
-        paint("orb", 0x743fbb, 0x995edf, 0x804fd8);
     }
 
     private static void paint(String name, int... colors) throws IOException {
@@ -42,14 +41,6 @@ final class FurnitureArt {
                     if (u == 0 || v == 0 || u == 31 || v == 31) color = 0x7da6ae;
                     else if ((u+v == 10 || u+v == 14) && u > 2 && v > 2 || u+v == 53 && v < 29) color = 0xd0f6fc;
                     else continue;
-                }
-                case "orb" -> {
-                    double r = Math.hypot(x - 7.5, y - 7.5);
-                    if (r > 6.5) color = 0x412b7d;
-                    else if (y < 6) color = hash < 50 ? 0x72e4fb : 0x5bb8f9;
-                    else if (y > 10) color = hash < 62 ? 0xd58bff : 0x975de4;
-                    else if (x+y < 15) color = 0x737af9;
-                    if (x == 5 && y >= 4 && y <= 6 || x == 6 && y == 4 || x == 10 && y == 9) color = 0xe4ffff;
                 }
                 default -> { }
             }

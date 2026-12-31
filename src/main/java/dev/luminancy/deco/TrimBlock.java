@@ -7,8 +7,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -49,26 +47,13 @@ final class TrimBlock extends ProfileBlock {
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         Direction side = context.getClickedFace();
-        if (side.getAxis().isVertical() || context.replacingClickedOnBlock()) return null;
         var pos = context.getClickedPos();
-        Half half = context.getClickLocation().y - pos.getY() >= 0.5 ? Half.TOP : Half.BOTTOM;
-        var state = super.getStateForPlacement(context).setValue(HORIZONTAL_FACING, side).setValue(HALF, half);
-        return state.canSurvive(context.getLevel(), pos) ? state : null;
-    }
-
-    @Override
-    public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
-        Direction side = state.getValue(HORIZONTAL_FACING);
-        var support = pos.relative(side.getOpposite());
-        return level.getBlockState(support).isFaceSturdy(level, support, side);
-    }
-
-    @Override
-    public BlockState updateShape(BlockState state, Direction side, BlockState other, LevelAccessor level,
-                                  BlockPos pos, BlockPos neighbor) {
-        if (side == state.getValue(HORIZONTAL_FACING).getOpposite() && !canSurvive(state, level, pos))
-            return Blocks.AIR.defaultBlockState();
-        return super.updateShape(state, side, other, level, pos, neighbor);
+        Direction facing = side.getAxis().isHorizontal() ? side : context.getHorizontalDirection().getOpposite();
+        if (FurnitureBlock.workstation(context.getLevel().getBlockState(pos.below()))
+                || FurnitureBlock.workstation(context.getLevel().getBlockState(pos.relative(facing.getOpposite())))) return null;
+        boolean upper = side == Direction.DOWN || (side != Direction.UP && context.getClickLocation().y - pos.getY() >= .5);
+        return super.getStateForPlacement(context).setValue(HORIZONTAL_FACING, facing)
+                .setValue(HALF, upper ? Half.TOP : Half.BOTTOM);
     }
 
     @Override

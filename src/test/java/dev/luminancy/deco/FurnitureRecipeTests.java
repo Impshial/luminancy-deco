@@ -22,10 +22,10 @@ import net.minecraftforge.registries.ForgeRegistries;
 @GameTestHolder(Architecture.ID)
 @PrefixGameTestTemplate(false)
 public final class FurnitureRecipeTests {
-    private static final String KEYS = "CGNPSTVQBDKHOFIALRYWJMUZ";
+    private static final String KEYS = "CGNPSTVQBDKHOFILRYWJMUZ";
     private static final String[] IDS = ("candle gold_ingot gold_nugget dark_oak_planks dark_oak_slab stick "
             + "glass_pane compass blue_dye green_dye book chain crying_obsidian luminancy:infused_glowstone_dust "
-            + "luminancy:steel_ingot luminancy:binding_glass_pane luminancy:infused_lumite_shard luminancy:iron_gear "
+            + "luminancy:steel_ingot luminancy:infused_lumite_shard luminancy:iron_gear "
             + "luminancy:polished_crying_obsidian luminancy_deco:glass_wall_cabinet luminancy_deco:small_ingredient_jar "
             + "luminancy_deco:medium_ingredient_jar luminancy_deco:luminite_block luminancy_deco:alabastite_block").split(" ");
     private static final Map<Furnishing,String> LAYOUTS = Map.ofEntries(
@@ -34,7 +34,7 @@ public final class FurnitureRecipeTests {
             Map.entry(WALL_WAND_DISPLAY,"N.N/T.T/.P."), Map.entry(POTION_WALL_SHELF,"SS/TT/SS"),
             Map.entry(GLASS_WALL_CABINET,"PVP/PVP/PNP"), Map.entry(STANDING_APOTHECARY,"VWV/.W./PPP"),
             Map.entry(SMALL_INGREDIENT_JAR,".S./V.V/.V."), Map.entry(MEDIUM_INGREDIENT_JAR,"VJV/.V."),
-            Map.entry(LARGE_INGREDIENT_JAR,"VMV/.V."), Map.entry(CRYSTAL_BALL,"A.A/ALA/.G."),
+            Map.entry(LARGE_INGREDIENT_JAR,"VMV/.V."),
             Map.entry(GLOBE,".R./BQD/GSG"), Map.entry(DISPLAY_PEDESTAL,".L./GYG/Y.Y"),
             Map.entry(STACKED_TOMES,"K/K/K"), Map.entry(SCALES,"GGG/H.H/.I."),
             Map.entry(CRYING_OBSIDIAN_OBELISK,"O/O/O"), Map.entry(LUMINITE_OBELISK,"U/U/U"),
