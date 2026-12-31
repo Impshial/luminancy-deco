@@ -7,13 +7,6 @@ import static dev.luminancy.deco.Generate.*;
 
 /** Pixel art for the furniture surfaces. All coordinates share a 16-unit grid. */
 final class FurnitureArt {
-    private static final String[] WORLD = {
-            ".....ss.......ss","...sssss.......s","..llll....l.....",".lll.....lll..l.",
-            "lllll...lllllll.","..lll....ll.lll.","...l.....l...ll.","....l...lll...l.",
-            "....lll.llll....",".....lll.ll...l.",".....ll..ll..ll.",".....ll...l...l.",
-            ".....l.......ll.",".....l..........","...s.....s...s..","ssssssssssssssss"
-    };
-
     static void generate() throws IOException {
         paint("walnut", 0x724033, 0x834d38, 0x985c40, 0x60323a);
         paint("ebony", 0x341f32, 0x48283b, 0x543042, 0x2a1b2b);
@@ -26,7 +19,8 @@ final class FurnitureArt {
         paint("indigo", 0x533471, 0x66478d, 0x382851);
         paint("cork", 0xbc7b4a, 0x8e5734, 0xdf9b55);
         paint("glass", 0xc4faff);
-        paint("ocean", 0x174978, 0x22658c, 0x348bab);
+        paint("ocean", 0x247fe0);
+        paint("land", 0x54bd4a);
         paint("orb", 0x743fbb, 0x995edf, 0x804fd8);
     }
 
@@ -48,11 +42,6 @@ final class FurnitureArt {
                     if (u == 0 || v == 0 || u == 31 || v == 31) color = 0x7da6ae;
                     else if ((u+v == 10 || u+v == 14) && u > 2 && v > 2 || u+v == 53 && v < 29) color = 0xd0f6fc;
                     else continue;
-                }
-                case "ocean" -> {
-                    char tile = WORLD[y].charAt(x);
-                    if (tile == 's') color = 0xb1e3da;
-                    if (tile == 'l') color = hash > 75 ? 0xdcb46b : hash < 23 ? 0x57975e : 0xa6bc64;
                 }
                 case "orb" -> {
                     double r = Math.hypot(x - 7.5, y - 7.5);

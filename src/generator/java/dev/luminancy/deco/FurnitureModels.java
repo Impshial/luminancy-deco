@@ -28,7 +28,7 @@ final class FurnitureModels {
         }
         if (f == GLOBE) {
             var ball = new FurnitureModels();
-            ball.sphere("ocean", 4);
+            ball.globe();
             ball.model("globe_sphere", 0, 16, false);
             m.parts.addAll(ball.parts);
             item += "_inventory";
@@ -77,10 +77,9 @@ final class FurnitureModels {
                         v = 16 * (p.b-b) / (p.b-p.y);
                         h = 16 * (b-y) / (p.b-p.y);
                     }
-                } else if ((material.equals("orb") || material.equals("ocean")) && !cap) {
-                    if (material.equals("ocean") && lateral) u = 16-u-w;
+                } else if (material.equals("orb") && !cap) {
                     u = (u-3)*1.6;
-                    v = (material.equals("ocean") ? 14-b : 13-b)*1.6;
+                    v = (13-b)*1.6;
                     h *= 1.6; w *= 1.6;
                 }
                 faces.put(side, obj("texture", "#"+material, "uv", List.of(u,v,u+w,v+h)));
@@ -105,6 +104,48 @@ final class FurnitureModels {
         double inset = 8 - width/2;
         part(material,inset,y,inset,16-inset,y+height,16-inset);
     }
+    // One map around the full circumference. Each cell has the same color on all exposed faces.
+    private static final String[] WORLD = {
+            "........................",
+            "####....#####...........",
+            "####...########...##....",
+            ".##...###...##...####...",
+            "..##...###.......###....",
+            "..###...##....##...###..",
+            "..##..........##....##..",
+            "........................"
+    };
+
+    private void globe() {
+        // Eight broad steps across the existing ten-unit diameter. Merge same-color runs.
+        double step = 10.0 / WORLD.length;
+        for (int row = 0; row < WORLD.length; row++) {
+            double y = 14 - row * step;
+            for (int z = 0; z < WORLD.length; z++) {
+                int start = 0;
+                char previous = ' ';
+                for (int x = 0; x <= WORLD.length; x++) {
+                    char cell = globeCell(x, row, z);
+                    if (cell == previous) continue;
+                    if (previous != ' ') part(previous == '#' ? "land" : "ocean",
+                            3 + start * step, y-step, 3 + z * step, 3 + x * step, y, 3 + (z+1) * step);
+                    start = x;
+                    previous = cell;
+                }
+            }
+        }
+    }
+
+    private static char globeCell(int x, int row, int z) {
+        double radius = WORLD.length / 2.0;
+        double dx = x + .5 - radius, dy = row + .5 - radius, dz = z + .5 - radius;
+        if (dx*dx + dy*dy + dz*dz >= radius*radius) return ' ';
+        String band = WORLD[row];
+        double longitude = Math.atan2(dx, dz) / (2 * Math.PI);
+        int column = (int)Math.floor(longitude * band.length() + 4);
+        return band.charAt(Math.floorMod(column, band.length()));
+    }
+
     private void sphere(String material, int bottom) {
         for (int i = 0; i < 10; i++) {
             int radius = new int[]{2,3,4,4,5,5,4,4,3,2}[i];
