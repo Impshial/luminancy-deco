@@ -1,6 +1,6 @@
 # Luminancy Deco
 
-Version 0.2.1 includes 204 decorative blocks and 600 recipes. All blocks are obtainable through the 336 crafting recipes. The 264 stonecutting recipes are optional shortcuts.
+Version 0.3.0 includes 204 architectural blocks and 19 furnishings. All 223 blocks are obtainable through 355 crafting recipes. The 264 stonecutting recipes are optional shortcuts for architecture.
 
 Luminite is plum purple. Alabastite is warm ivory. Each stone has natural and polished surfaces, with plain, gilded and patinated versions of each.
 
@@ -15,7 +15,44 @@ Luminite is plum purple. Alabastite is warm ivory. Each stone has natural and po
 
 Install Luminancy and Luminancy Deco separately on the client and server. Automatons is optional.
 
-## Crafting
+## Furnishings
+
+Place tabletop pieces on the **Empty Bench** from Deco. The Tabletop Wand Display, Crystal Ball, Globe, three Ingredient Jars, Candelabra, Stacked Tomes and Scales require this bench. Existing Luminancy workstations keep their own interactions. Use a vertical wall for the Wall Wand Display, Potion Wall Shelf and Glass-Doored Wall Cabinet. Leave two blocks of vertical space for the Standing Apothecary.
+
+- **Floating Candle** — Hold it in your off hand, sneak and right-click. Look in the direction of the adjacent space. A blocked target leaves the candle in your hand.
+- **Wand displays and Display Pedestal** — Right-click to deposit one item. Use an empty hand to retrieve it. Displays accept a Luminance Wand of any rank. The pedestal accepts any item or block.
+- **Globe** — Right-click to spin. The sphere slows to a stop.
+- **Storage** — Right-click to open. Each position on the Potion Wall Shelf holds one potion. The cabinet holds four stacks. Both halves of the apothecary open the same ten slots. Jars hold one type at a time, up to 16, 32 or 64 items or the item's own limit, whichever is lower. Breaking storage drops its contents separately.
+
+### Furnishing recipes
+
+Use a crafting table or the normal crafting grid on Luminancy's Artisan's Bench. No vial or fluid is needed. Read the patterns from top to bottom. A slash separates rows and a dot marks an empty space. Mirrored layouts work.
+
+| Result | Pattern | Ingredients | Yield |
+| --- | --- | --- | --- |
+| Floating Candle | Shapeless | 1 undyed Candle and 1 Infused Glowstone Dust | 1 |
+| Candelabra | `CCC / GIG / .G.` | C Candle, G Gold Ingot, I Steel Ingot | 1 |
+| Empty Bench | `SSS / P.P / P.P` | S Dark Oak Slab, P Dark Oak Planks | 2 |
+| Tabletop Wand Display | `N.N / T.T / .S.` | N Gold Nugget, T Stick, S Dark Oak Slab | 1 |
+| Wall Wand Display | `N.N / T.T / .P.` | N Gold Nugget, T Stick, P Dark Oak Planks | 1 |
+| Potion Wall Shelf | `SS / TT / SS` | S Dark Oak Slab, T Stick | 1 |
+| Glass-Doored Wall Cabinet | `PVP / PVP / PNP` | P Dark Oak Planks, V Glass Pane, N Gold Nugget | 1 |
+| Standing Apothecary | `VWV / .W. / PPP` | V Glass Pane, W empty Glass-Doored Wall Cabinet, P Dark Oak Planks | 1 |
+| Small Ingredient Jar | `.S. / V.V / .V.` | S Dark Oak Slab, V Glass Pane | 1 |
+| Medium Ingredient Jar | `VJV / .V.` | V Glass Pane, J empty Small Ingredient Jar | 1 |
+| Large Ingredient Jar | `VMV / .V.` | V Glass Pane, M empty Medium Ingredient Jar | 1 |
+| Crystal Ball | `A.A / ALA / .G.` | A Binding Glass Pane, L Infused Lumite Shard, G Gold Ingot | 1 |
+| Globe | `.R. / BQD / GSG` | R Iron Gear, B Blue Dye, Q Compass, D Green Dye, G Gold Ingot, S Dark Oak Slab | 1 |
+| Display Pedestal | `.L. / GYG / Y.Y` | L Infused Lumite Shard, G Gold Ingot, Y Polished Crying Obsidian | 1 |
+| Stacked Tomes | `K / K / K` | K Book | 1 |
+| Scales | `GGG / H.H / .I.` | G Gold Ingot, H Chain, I Steel Ingot | 1 |
+| Crying Obsidian Obelisk | `O / O / O` | O Crying Obsidian | 1 |
+| Luminite Obelisk | `U / U / U` | U Luminite Block | 1 |
+| Alabastite Obelisk | `Z / Z / Z` | Z Alabastite Block | 1 |
+
+Jar and cabinet upgrades consume the empty containers. The result starts empty. Use ordinary undyed candles, clear glass panes and plain natural stone blocks where specified.
+
+## Architectural crafting
 
 Use a 3×3 crafting table for the two base recipes. Luminancy supplies Lumite Dust and Oxidized Copper Ingots.
 
@@ -72,7 +109,7 @@ If ForgeGradle reports a certificate validation error on Windows, retry the Grad
 
 The build uses the Luminancy version from the adjacent checkout when its Minecraft and Forge versions match. Otherwise it uses `luminancy_version` from `gradle.properties`. The selected version must be available in local Maven as `dev.luminancy:luminancy`.
 
-The build validates the JAR in `build/libs/`, including recipe unlocks and crafting paths from the five starting ingredients to all 204 blocks. The GameTest server checks both crafting grids and the stonecutter after a data reload, dependencies, creative entries, placement, wall and stair connections, drops and waterlogging. Tests and their empty structure stay out of the JAR. Use `-PgameTestDirectory=run/withAutomatons` to run with additional development mods installed in that directory.
+The build validates the JAR in `build/libs/`, including 619 recipe unlocks, the 204 architecture crafting paths and the 19 furniture recipes. The GameTest server checks both crafting grids, the Artisan's Bench, the stonecutter, dependencies, creative entries, placement, storage, drops and waterlogging. Tests and their empty structure stay out of the JAR. Use `-PgameTestDirectory=run/withAutomatons` to run with additional development mods installed in that directory.
 
 ## Project layout
 
@@ -80,5 +117,6 @@ The build validates the JAR in `build/libs/`, including recipe unlocks and craft
 - Java entry point — `src/main/java/dev/luminancy/deco/LuminancyDeco.java`
 - Forge metadata — `src/main/resources/META-INF/mods.toml`
 - Catalog and shape dimensions — `src/shared/java/dev/luminancy/deco/Architecture.java`
+- Furniture catalog and shelf positions — `src/shared/java/dev/luminancy/deco/Furnishing.java`
 - Model, texture and data generators and JAR audit — `src/generator/java/dev/luminancy/deco/`
 - Generated resources — `build/generated/architecture/`. Edit the generator and rerun `generateArchitecture` to change them.

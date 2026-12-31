@@ -57,7 +57,7 @@ public final class BuildingGameTests {
         var player = FakePlayerFactory.getMinecraft(level);
         player.setYRot(180);
         for (var registry : List.of(ForgeRegistries.ITEMS, ForgeRegistries.BLOCKS))
-            h.assertTrue(registry.getKeys().stream().filter(id -> id.getNamespace().equals(ID)).count() == 204,
+            h.assertTrue(registry.getKeys().stream().filter(id -> id.getNamespace().equals(ID)).count() == 204 + Furnishing.values().length,
                     "Unexpected Deco registry size");
         level.setBlockAndUpdate(p.north(), Blocks.STONE.defaultBlockState());
         for (Style style : STYLES) for (Form form : Form.values()) {
@@ -88,7 +88,7 @@ public final class BuildingGameTests {
         CreativeModeTabs.tryRebuildTabContents(level.enabledFeatures(), true, level.registryAccess());
         var tab = BuiltInRegistries.CREATIVE_MODE_TAB.get(ResourceLocation.fromNamespaceAndPath(ID, ID));
         var entries = List.copyOf(tab.getDisplayItems());
-        h.assertTrue(entries.size() == 204, "Creative entry count");
+        h.assertTrue(entries.size() == 204 + Furnishing.values().length, "Creative entry count");
         int index = 0;
         for (var style : STYLES) {
             for (var form : Form.values())
@@ -113,6 +113,8 @@ public final class BuildingGameTests {
                 }
             }
         }
+        for (var piece : Furnishing.values())
+            h.assertTrue(entries.get(index++).is(LuminancyDeco.block(piece).asItem()), "Tab order " + piece);
         h.succeed();
     }
 

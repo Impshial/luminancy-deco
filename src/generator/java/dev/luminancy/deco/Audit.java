@@ -14,6 +14,10 @@ public final class Audit {
     private static final String NS = "luminancy_deco:";
     private static final String CLIENT = "assets/luminancy_deco/";
     private static final String DATA = "data/luminancy_deco/";
+    private static final Set<String> FURNISHINGS = Set.of(("floating_candle tabletop_wand_display wall_wand_display "
+            + "crystal_ball globe potion_wall_shelf small_ingredient_jar medium_ingredient_jar large_ingredient_jar "
+            + "empty_bench glass_wall_cabinet standing_apothecary display_pedestal candelabra stacked_tomes scales "
+            + "crying_obsidian_obelisk luminite_obelisk alabastite_obelisk").split(" "));
     private static final String[] STYLES = ("luminite gilded_luminite patinated_luminite polished_luminite "
             + "gilded_polished_luminite patinated_polished_luminite alabastite gilded_alabastite "
             + "patinated_alabastite polished_alabastite gilded_polished_alabastite patinated_polished_alabastite").split(" ");
@@ -49,23 +53,38 @@ public final class Audit {
                 var loot = json(DATA + "loot_tables/blocks/" + id);
                 check(loot.toString().contains("\"name\":\"" + NS + id + "\""), "Loot " + id);
             }
-            check(lang.size() == 205 && lang.has("itemGroup.luminancy_deco"), "Translations");
+            var picks = new TreeSet<>(expected);
+            var axes = new TreeSet<String>();
+            for (String id : FURNISHINGS) {
+                var piece = Furnishing.valueOf(id.toUpperCase(Locale.ROOT));
+                if (piece.tool().equals("pickaxe")) picks.add(NS + id);
+                if (piece.tool().equals("axe")) axes.add(NS + id);
+                check(lang.get("block.luminancy_deco." + id).getAsString().equals(piece.title), id);
+                inspect(json(CLIENT + "blockstates/" + id));
+                inspect(json(CLIENT + "models/item/" + id));
+                check(json(DATA + "loot_tables/blocks/" + id).toString().contains("\"name\":\"" + NS + id + "\""), id);
+            }
+            model(NS + "block/globe_sphere");
+            int blocks = expected.size() + FURNISHINGS.size();
+            check(blocks == 223 && lang.size() == blocks + 1 && lang.has("itemGroup.luminancy_deco"), "Translations");
             checkAccents();
-            tags("blocks/mineable/pickaxe", expected);
+            tags("blocks/mineable/pickaxe", picks);
+            tags("blocks/mineable/axe", axes);
             for (String kind : List.of("stairs","slab","wall")) {
                 var group = new TreeSet<String>();
                 expected.stream().filter(x -> x.endsWith("_" + kind)).forEach(group::add);
                 String plural = kind.equals("stairs") ? kind : kind + "s";
                 for (String folder : List.of("items/", "blocks/")) tags(folder + plural, group);
             }
-            count(CLIENT + "blockstates/", 204);
-            count(CLIENT + "models/item/", 204);
+            count(CLIENT + "blockstates/", blocks);
+            count(CLIENT + "models/item/", blocks);
             count(CLIENT + "models/block/", models.size());
             count(CLIENT + "textures/", sprites.size());
-            count(DATA + "loot_tables/", 204);
-            count(DATA + "recipes/", 600);
-            count(DATA + "advancements/", 600);
+            count(DATA + "loot_tables/", blocks);
             var crafting = new ArrayList<Route>();
+            var furnishings = new ArrayList<Route>();
+            var outputs = new HashSet<String>();
+            int cutting = 0;
             for (String path : paths) {
                 if (!path.startsWith(DATA + "recipes/") || !path.endsWith(".json")) continue;
                 String id = path.substring((DATA + "recipes/").length(),path.length()-5);
@@ -77,6 +96,24 @@ public final class Audit {
                 var ingredients = criterion.getAsJsonObject("conditions").getAsJsonArray("items");
                 var recipe = json(DATA + "recipes/" + id);
                 var inputs = new HashSet<String>();
+                if (FURNISHINGS.contains(id)) {
+                    boolean candle = id.equals("floating_candle");
+                    check(recipe.get("type").getAsString().equals(candle ? "minecraft:crafting_shapeless" : "minecraft:crafting_shaped"), id);
+                    var output = recipe.getAsJsonObject("result");
+                    check(output.get("item").getAsString().equals(NS + id) && outputs.add(NS + id), id);
+                    check(output.get("count").getAsInt() == (id.equals("empty_bench") ? 2 : 1), id);
+                    if (candle) for (var entry : recipe.getAsJsonArray("ingredients"))
+                        inputs.add(entry.getAsJsonObject().get("item").getAsString());
+                    else for (var entry : recipe.getAsJsonObject("key").entrySet())
+                        inputs.add(entry.getValue().getAsJsonObject().get("item").getAsString());
+                    check(ingredients.size() == 1 && inputs.contains(ingredients.get(0).getAsJsonObject()
+                            .getAsJsonArray("items").get(0).getAsString()) && !inputs.contains(NS + id), id);
+                    furnishings.add(new Route(inputs, NS + id));
+                    continue;
+                }
+                String output = recipe.has("key") ? recipe.getAsJsonObject("result").get("item").getAsString()
+                        : recipe.get("result").getAsString();
+                check(expected.contains(output), "Unexpected recipe output " + output);
                 if (recipe.get("type").getAsString().equals("minecraft:crafting_shaped")) {
                     recipe.getAsJsonObject("key").entrySet().forEach(e ->
                             inputs.add(e.getValue().getAsJsonObject().get("item").getAsString()));
@@ -90,6 +127,7 @@ public final class Audit {
                     }
                 } else {
                     check(recipe.get("type").getAsString().equals("minecraft:stonecutting"), id);
+                    cutting++;
                     inputs.add(recipe.getAsJsonObject("ingredient").get("item").getAsString());
                 }
                 for (var ingredient : ingredients) {
@@ -98,18 +136,34 @@ public final class Audit {
                 }
                 check(inputs.isEmpty(), "Missing unlock input " + id);
             }
-            check(crafting.size() == 336, "Shaped recipe count " + crafting.size());
+            check(crafting.size() == 336 && cutting == 264, "Architecture recipe counts");
+            check(outputs.size() == 19 && furnishings.size() == 19, "Furniture recipe count");
+            count(DATA + "advancements/", crafting.size() + cutting + furnishings.size());
             checkCraftingPaths(crafting, expected);
-            System.out.printf("Verified 204 items, %d models, %d sprites and 600 recipe unlocks in %s%n",
+            checkFurniturePaths(furnishings, outputs);
+            System.out.printf("Verified 223 items, %d models, %d sprites and 619 recipe unlocks in %s%n",
                     models.size(),sprites.size(),args[0]);
         }
     }
 
     private record Route(Set<String> inputs, String result) {}
 
+    private static void checkFurniturePaths(List<Route> routes, Set<String> outputs) {
+        var available = new HashSet<>(Set.of(NS+"luminite_block", NS+"alabastite_block"));
+        for (var item : "candle gold_ingot gold_nugget dark_oak_planks dark_oak_slab stick glass_pane compass blue_dye green_dye book chain crying_obsidian".split(" "))
+            available.add("minecraft:" + item);
+        for (var item : "infused_glowstone_dust steel_ingot binding_glass_pane infused_lumite_shard iron_gear polished_crying_obsidian".split(" "))
+            available.add("luminancy:" + item);
+        expand(routes, outputs, available);
+    }
+
     private static void checkCraftingPaths(List<Route> crafting, Set<String> expected) {
         var available = new HashSet<>(Set.of("minecraft:stone", "minecraft:calcite", "luminancy:lumite_dust",
                 "minecraft:gold_ingot", "luminancy:oxidized_copper_ingot"));
+        expand(crafting, expected, available);
+    }
+
+    private static void expand(List<Route> crafting, Set<String> expected, Set<String> available) {
         boolean changed;
         do {
             changed = false;
@@ -166,10 +220,16 @@ public final class Audit {
         check(id.startsWith(NS + "block/"), id);
         if (!models.add(id)) return;
         var model = json(CLIENT + "models/" + id.substring(NS.length()));
+        if (id.equals(NS+"block/display_pedestal")) {
+            check(model.get("parent").getAsString().equals("luminancy:block/pylon"), id);
+            return;
+        }
         var textures = model.getAsJsonObject("textures");
         check(textures.has("particle"), id);
         for (var entry : textures.entrySet()) {
             String sprite = entry.getValue().getAsString();
+            if (sprite.startsWith("#")) { check(textures.has(sprite.substring(1)), sprite); continue; }
+            if (sprite.equals("minecraft:block/crying_obsidian")) continue;
             check(sprite.startsWith(NS + "block/"), sprite);
             if (sprites.add(sprite)) {
                 String path = CLIENT + "textures/" + sprite.substring(NS.length()) + ".png";

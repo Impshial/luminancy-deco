@@ -59,14 +59,25 @@ public final class Generate {
                 recipes(style, form);
             }
         }
+        var tools = new LinkedHashMap<String, List<String>>();
+        tools.put("pickaxe", new ArrayList<>(all));
+        FurnitureArt.generate();
+        for (var piece : Furnishing.values()) {
+            names.put("block." + ID + "." + piece.id(), piece.title);
+            if (!piece.tool().isEmpty()) tools.computeIfAbsent(piece.tool(), k -> new ArrayList<>()).add(NS + piece.id());
+            FurnitureModels.generate(piece);
+            loot(piece.id(), false);
+        }
+        for (var tool : tools.entrySet()) tag("blocks/mineable/" + tool.getKey(), tool.getValue());
+        FurnitureRecipes.generate();
         json(ASSETS + "lang/en_us", names);
-        tag("blocks/mineable/pickaxe", all);
         for (Kind kind : List.of(Kind.SLAB, Kind.STAIRS, Kind.WALL)) {
             String name = kind == Kind.STAIRS ? "stairs" : kind.name().toLowerCase(Locale.ROOT) + "s";
             for (String type : List.of("blocks", "items")) tag(type + "/" + name, tagged.get(kind));
         }
         if (all.size() != 204 || crafting != 336 || cutting != 264) throw new IllegalStateException("Catalog count");
-        System.out.printf("Generated %d blocks, %d crafting and %d stonecutting recipes%n", all.size(), crafting, cutting);
+        System.out.printf("Generated %d architecture blocks (%d crafting, %d cutting) and %d furnishings%n",
+                all.size(), crafting, cutting, Furnishing.values().length);
     }
 
     private static void tag(String name, List<String> ids) throws IOException {
@@ -75,6 +86,12 @@ public final class Generate {
 
     private static void loot(String id, boolean slab) throws IOException {
         var entry = obj("type", "minecraft:item", "name", NS + id);
+        if (id.equals(Furnishing.STANDING_APOTHECARY.id())) {
+            entry.put("conditions", List.of(obj("condition", "minecraft:block_state_property",
+                    "block", NS + id, "properties", obj("half", "lower"))));
+        }
+        for (var piece : Furnishing.values()) if (id.equals(piece.id()) && piece.dynamic())
+            entry.put("functions", List.of(obj("function", "minecraft:copy_name", "source", "block_entity")));
         var pool = obj("rolls", 1, "entries", List.of(entry));
         if (slab) {
             var twice = obj("condition", "minecraft:block_state_property", "block", NS + id,
@@ -152,7 +169,7 @@ public final class Generate {
         cutting++;
     }
 
-    private static void unlock(String id, String source, String center) throws IOException {
+    static void unlock(String id, String source, String center) throws IOException {
         var ingredients = new ArrayList<>();
         ingredients.add(obj("items", List.of(source)));
         if (center != null) ingredients.add(obj("items", List.of(center)));

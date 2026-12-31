@@ -13,6 +13,11 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraftforge.common.extensions.IForgeMenuType;
+import net.minecraftforge.common.crafting.CraftingHelper;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraftforge.fml.ModList;
@@ -29,6 +34,15 @@ public final class LuminancyDeco {
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, ID);
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ID);
     private static final Map<String, RegistryObject<Block>> CATALOG = new LinkedHashMap<>();
+    private static final DeferredRegister<BlockEntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, ID);
+    private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(ForgeRegistries.MENU_TYPES, ID);
+    static final RegistryObject<BlockEntityType<FurnitureEntity>> FURNITURE = ENTITIES.register("furniture", () ->
+            BlockEntityType.Builder.of(FurnitureEntity::new, java.util.Arrays.stream(Furnishing.values())
+                    .filter(Furnishing::dynamic).map(LuminancyDeco::block).toArray(Block[]::new)).build(null));
+    static final RegistryObject<MenuType<StorageMenu>> STORAGE = MENUS.register("storage", () ->
+            IForgeMenuType.create((id, inventory, data) -> new StorageMenu(id, inventory, data.readEnum(Furnishing.class))));
+
+    static Block block(Furnishing piece) { return CATALOG.get(piece.id()).get(); }
 
     public LuminancyDeco(FMLJavaModLoadingContext context) {
         for (Style style : Architecture.STYLES) {
@@ -39,6 +53,12 @@ public final class LuminancyDeco {
                 ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
             }
         }
+        for (var piece : Furnishing.values()) {
+            var block = BLOCKS.register(piece.id(), () -> FurnitureBlock.create(piece));
+            CATALOG.put(piece.id(), block);
+            ITEMS.register(piece.id(), () -> piece == Furnishing.FLOATING_CANDLE
+                    ? new FloatingCandleItem(block.get()) : new BlockItem(block.get(), new Item.Properties()));
+        }
         TABS.register(ID, () -> CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup." + ID))
                 .withTabsBefore(ResourceLocation.fromNamespaceAndPath(Luminancy.MOD_ID, Luminancy.MOD_ID))
@@ -46,8 +66,12 @@ public final class LuminancyDeco {
                 .displayItems((parameters, output) -> CATALOG.values().forEach(block -> output.accept(block.get())))
                 .build());
         var bus = context.getModEventBus();
+        bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() ->
+                CraftingHelper.register(EmptyFurnitureIngredient.ID, EmptyFurnitureIngredient.SERIALIZER)));
         BLOCKS.register(bus);
         ITEMS.register(bus);
+        ENTITIES.register(bus);
+        MENUS.register(bus);
         TABS.register(bus);
         var mod = context.getContainer().getModInfo();
         var parent = ModList.get().getModContainerById(Luminancy.MOD_ID).orElseThrow().getModInfo();

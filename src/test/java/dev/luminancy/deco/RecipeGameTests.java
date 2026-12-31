@@ -40,8 +40,11 @@ public final class RecipeGameTests {
     }
 
     private void verify() {
-        check(shaped.size() == 336 && shaped.stream().allMatch(r -> r instanceof ShapedRecipe),
+        var furniture = EnumSet.allOf(Furnishing.class).stream().map(Furnishing::id).toList();
+        var architecture = shaped.stream().filter(r -> !furniture.contains(r.getId().getPath())).toList();
+        check(architecture.size() == 336 && architecture.stream().allMatch(r -> r instanceof ShapedRecipe),
                 "Expected 336 shaped recipes");
+        check(shaped.size() == 355, "Expected an additional 19 furnishing recipes");
         check(recipes.getAllRecipesFor(RecipeType.STONECUTTING).stream()
                 .filter(r -> r.getId().getNamespace().equals(ID)).count() == 264, "Wrong stonecutting count");
         for (Style style : STYLES) {
