@@ -7,6 +7,17 @@ group = mod_group_id
 base.archivesName = mod_id
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
+// The generator shares the pure Java catalog and shape definitions with the mod.
+sourceSets {
+    generator {
+        java.srcDir 'src/shared/java'
+        // Use the same Gson as Minecraft, without depending on main's generated resources.
+        compileClasspath += configurations.compileClasspath
+        runtimeClasspath += configurations.compileClasspath
+    }
+    main.java.srcDir 'src/shared/java'
+}
+
 minecraft {
     mappings channel: mapping_channel, version: minecraft_version
     runs {
@@ -49,7 +60,17 @@ dependencies {
     implementation fg.deobf("dev.luminancy:luminancy:${parentVersion}")
 }
 
+def generated = layout.buildDirectory.dir('generated/architecture')
+def generateArchitecture = tasks.register('generateArchitecture', JavaExec) {
+    classpath = sourceSets.generator.runtimeClasspath
+    mainClass = 'dev.luminancy.deco.Generate'
+    args generated.get().asFile
+    outputs.dir generated
+    doFirst { delete generated }
+}
+
 tasks.named('processResources', ProcessResources) {
+    from(generateArchitecture)
     def metadata = [
         mod_id: mod_id, mod_name: mod_name, mod_version: mod_version,
         mod_license: mod_license, loader_version_range: loader_version_range,
@@ -66,6 +87,14 @@ tasks.named('jar', Jar) {
     manifest.attributes('Implementation-Title': mod_name, 'Implementation-Version': mod_version)
     finalizedBy 'reobfJar'
 }
+
+def verifyArchitecture = tasks.register('verifyArchitecture', JavaExec) {
+    dependsOn 'reobfJar'
+    classpath = sourceSets.generator.runtimeClasspath
+    mainClass = 'dev.luminancy.deco.Audit'
+    args tasks.jar.archiveFile.get().asFile
+}
+tasks.named('check') { dependsOn verifyArchitecture }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'

@@ -23,8 +23,8 @@ public final class DependencyGameTests {
         helper.assertTrue(dependency.getSide() == IModInfo.DependencySide.BOTH, "Luminancy must load on both sides");
         helper.assertTrue(dependency.getOrdering() == IModInfo.Ordering.AFTER, "Deco must load after Luminancy");
         helper.assertTrue(dependency.getVersionRange().containsVersion(parent.getVersion()), "Incompatible parent version");
-        helper.assertTrue(Luminancy.ITEMS.getEntries().stream().anyMatch(item -> item.isPresent()),
-                "No Luminancy items registered");
+        helper.assertTrue(Luminancy.LUMITE_DUST.isPresent() && Luminancy.OXIDIZED_COPPER_INGOT.isPresent(),
+                "The required Luminancy ingredients are missing");
         helper.assertTrue(deco.getDependencies().stream().noneMatch(dep -> dep.getModId().equals("automatons")
                 && dep.isMandatory()), "Automatons must remain optional");
         helper.succeed();

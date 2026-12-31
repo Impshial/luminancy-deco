@@ -1,6 +1,6 @@
 # Luminancy Deco
 
-Forge add-on for Luminancy. Version 0.1.0 sets up mod loading and dependency checks. It contains no blocks or recipes.
+Version 0.2.0 adds 204 decorative blocks, 252 crafting recipes and 264 stonecutting recipes. Luminite is plum purple. Alabastite is warm ivory. Each stone has natural and polished surfaces, with plain, gilded and patinated versions of each.
 
 ## Requirements
 
@@ -9,9 +9,36 @@ Forge add-on for Luminancy. Version 0.1.0 sets up mod loading and dependency che
 | Minecraft Java Edition | 1.20.1 |
 | Forge | 47.4.10 |
 | Java | 17 |
-| Luminancy | 0.12.3 or later for this Minecraft and Forge version |
+| Luminancy | 0.12.4 or later for this Minecraft and Forge version |
 
 Install Luminancy and Luminancy Deco separately on the client and server. Automatons is optional.
+
+## Crafting
+
+Use a 3×3 crafting table for the two base recipes. Luminancy supplies Lumite Dust and Oxidized Copper Ingots.
+
+| Outer eight slots | Center | Result |
+| --- | --- | --- |
+| Stone | Lumite Dust | 8 Luminite Blocks |
+| Calcite | Lumite Dust | 8 Alabastite Blocks |
+| 8 identical pieces without metal | Gold Ingot | 8 gilded pieces of the same type |
+| 8 identical pieces without metal | Oxidized Copper Ingot | 8 patinated pieces of the same type |
+
+Polish four matching natural Blocks in a 2×2 square for four polished Blocks. This works before or after applying metal. Polish the full Blocks before cutting them. All 17 forms accept metal. The finish is permanent.
+
+## Stonecutting and placement
+
+Cut a full Block into any of the 16 other forms of the same style. Each cut yields one piece, except for slabs and trim, which yield two. Full Bricks and Small Bricks also cut into their own slabs, stairs and walls.
+
+| Material in the crafting table | Pattern | Result |
+| --- | --- | --- |
+| 3 matching Blocks, Bricks or Small Bricks | One row | 6 slabs |
+| 6 matching pieces of the same full form | One, two and three per row, either direction | 4 stairs |
+| 6 matching pieces of the same full form | Two full rows | 6 walls |
+
+Stack a Pillar Base, any number of Pillars and a Pillar Capital vertically. Square Tiles are full blocks with four squares per face.
+
+Place Trim on a sturdy vertical face. Click at or above the midpoint for the upper molding, or below it for the lower molding. Removing the support drops the trim. Use a pickaxe to recover the blocks.
 
 ## Build
 
@@ -19,7 +46,7 @@ Use the Gradle wrappers in both projects. From this repository in PowerShell, wi
 
 ```powershell
 ..\Luminancy\gradlew.bat -p ..\Luminancy publishToMavenLocal
-.\gradlew.bat build
+.\gradlew.bat clean build
 .\gradlew.bat runGameTestServer
 ```
 
@@ -27,12 +54,13 @@ If ForgeGradle reports a certificate validation error on Windows, retry the Grad
 
 The build uses the Luminancy version from the adjacent checkout when its Minecraft and Forge versions match. Otherwise it uses `luminancy_version` from `gradle.properties`. The selected version must be available in local Maven as `dev.luminancy:luminancy`.
 
-The distributable JAR is in `build/libs/`. The Forge test runs separately with the test resources under `src/test`. Its classes and empty test structure are excluded from the JAR. Use `-PgameTestDirectory=run/withAutomatons` to run the same test in a separate folder with additional development mods.
+The build generates resources and validates the distributable JAR in `build/libs/`. The GameTest server checks dependencies, recipes after a data reload, creative entries, placement, wall and stair connections, drops and waterlogging. Tests and their empty structure stay out of the JAR. Use `-PgameTestDirectory=run/withAutomatons` to run with additional development mods installed in that directory.
 
 ## Project layout
 
 - Mod ID and resource namespace — `luminancy_deco`
 - Java entry point — `src/main/java/dev/luminancy/deco/LuminancyDeco.java`
 - Forge metadata — `src/main/resources/META-INF/mods.toml`
-- Client resources — `src/main/resources/assets/luminancy_deco/`
-- Server data — `src/main/resources/data/luminancy_deco/`
+- Catalog and shape dimensions — `src/shared/java/dev/luminancy/deco/Architecture.java`
+- Model, texture and data generators and JAR audit — `src/generator/java/dev/luminancy/deco/`
+- Generated resources — `build/generated/architecture/`. Edit the generator and rerun `generateArchitecture` to change them.
