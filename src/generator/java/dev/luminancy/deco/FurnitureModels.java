@@ -11,6 +11,7 @@ final class FurnitureModels {
     private record Part(String material, double x, double y, double z, double a, double b, double c) {}
     private final List<Part> parts = new ArrayList<>();
     private static final String WOOD = "walnut", DARK = "ebony", GOLD = "brass";
+    private static final String[] COVERS = {"wine","jade","indigo",DARK,WOOD};
 
     static void generate(Furnishing f) throws IOException {
         String name = f.id();
@@ -36,10 +37,18 @@ final class FurnitureModels {
             item += "_inventory";
             m.model(item, 0, 16, false);
         }
-        if (f == STANDING_APOTHECARY) {
-            m.model(name + "_upper", 16, 32, false);
+        if (f.hasDoors()) {
+            boolean tall = f == STANDING_APOTHECARY;
+            if (tall) m.model(name + "_upper", 16, 32, false);
+            // The world uses two hinged models. Keep the item preview assembled and closed.
+            for (boolean left : new boolean[]{true,false}) {
+                var door = new FurnitureModels();
+                door.door(f, left);
+                door.model(f.doorModel(left), 0, tall ? 32 : 16, false);
+                m.parts.addAll(door.parts);
+            }
             item += "_inventory";
-            m.model(item, 0, 32, true);
+            m.model(item, 0, tall ? 32 : 16, tall);
         }
         if (f == GLOBE) {
             var ball = new FurnitureModels();
@@ -209,7 +218,6 @@ final class FurnitureModels {
             for (boolean upper : new boolean[]{false,true}) {
                 var m = new FurnitureModels();
                 String name = STACKED_TOMES.id()+"_"+variant+(upper ? "_upper" : "");
-                String[] covers = {"wine","jade","indigo","ebony","walnut"};
                 int count = variant%2 == 0 ? 3 : 4;
                 double y = upper ? 8 : 0;
                 for (int i=0; i<count; i++) {
@@ -217,20 +225,50 @@ final class FurnitureModels {
                     double x = 8 - w/2 + ((i+variant)%3-1)*.5;
                     double z = 8 - d/2 + ((2*i+variant)%3-1)*.5;
                     double h = count==4 ? 2 : (i==variant%3 ? 3 : 2.5);
-                    m.book(x,y,z,w,d,h,covers[(variant+2*i)%covers.length]);
+                    m.book(x,y,z,w,d,h,COVERS[(variant+2*i)%COVERS.length]);
                     y += h;
                 }
                 m.model(name,0,16,false);
-                int rotation = 0;
-                for (String facing : List.of("south","west","north","east")) {
-                    parts.add(obj("when", obj("facing",facing,upper?"top":"bottom",String.valueOf(upper?variant+1:variant)),
-                            "apply", obj("model",NS+"block/"+name,"y",rotation)));
-                    rotation += 90;
-                }
+                tomePart(parts, name, "flat", upper, variant);
+            }
+            for (boolean left : new boolean[]{true,false}) {
+                var m = new FurnitureModels();
+                String name = "stacked_tomes_"+variant+(left ? "_left" : "_right");
+                m.uprightBooks(left ? 0 : 8, variant);
+                m.model(name, 0, 16, false);
+                tomePart(parts, name, left ? "left" : "right", false, variant);
+                tomePart(parts, name, left ? "right" : "left", true, variant);
             }
         }
         json(ASSETS+"blockstates/stacked_tomes", obj("multipart", parts));
         json(ASSETS+"models/item/stacked_tomes", obj("parent",NS+"block/stacked_tomes_0"));
+    }
+
+    private static void tomePart(List<Object> parts, String name, String layout, boolean second, int variant) {
+        int rotation = 0;
+        for (String facing : List.of("south","west","north","east")) {
+            var when = obj("facing", facing, "layout", layout, second ? "top" : "bottom",
+                    String.valueOf(second ? variant+1 : variant));
+            parts.add(obj("when", when, "apply", obj("model",NS+"block/"+name,"y",rotation)));
+            rotation += 90;
+        }
+    }
+
+    private void uprightBooks(double x, int variant) {
+        // Each group spans exactly eight pixels, including its two outside covers.
+        double[][] widths = {{3,2,3},{2,2.5,1.5,2},{2.5,3.5,2},{1.5,2,2.5,2},{2,3,3},{2.5,1.5,2.5,1.5}};
+        for (int i=0; i<widths[variant].length; i++) {
+            double w = widths[variant][i], height = 10 + (variant*3+i*2+i/2)%4;
+            double back = 3.5 + (variant+i)%3*.5;
+            String binding = COVERS[(variant+2*i)%COVERS.length];
+            part(binding,x,0,back,x+.375,height,12.5);
+            part(binding,x+w-.375,0,back,x+w,height,12.5);
+            part("paper",x+.375,.125,back+.25,x+w-.375,height-.25,11.75);
+            part(binding,x+.375,0,11.75,x+w-.375,height,12.5);
+            for (double y : new double[]{1,height-1.5}) part(GOLD,x,y,12.5,x+w,y+.5,12.625);
+            part(GOLD,x+.375,height-4.25,12.5,x+w-.375,height-3.25,12.625);
+            x += w;
+        }
     }
 
     private void build(Furnishing f) {
@@ -315,7 +353,7 @@ final class FurnitureModels {
 
     private void cabinet(Furnishing f) {
         boolean open = f == POTION_WALL_SHELF, tall = f == STANDING_APOTHECARY;
-        int z = tall ? 3 : 0, front = open ? 5 : tall ? 13 : 7, height = open ? 15 : tall ? 32 : 16;
+        int z = tall ? 3 : 0, front = open ? 5 : f.doorFront(), height = open ? 15 : tall ? 32 : 16;
         if (open) {
             for (int x : new int[]{0,15}) {
                 part(DARK,x,0,0,x+1,height,2);
@@ -329,11 +367,6 @@ final class FurnitureModels {
             double bottom = f.shelfY(f.rows-1);
             part(DARK,1,0,z+1,15,bottom-.75,front);
             part(DARK,1,bottom-.75,front-.875,15,bottom,front);
-            // Seat the two panes between the stiles, clear of the shelf nosing and bottom rail.
-            for (double x : new double[]{1,8.5}) part("glass",x,bottom,front-.5,x+6.5,height-1,front-.25);
-            part(WOOD,7.5,bottom,front-.65,8.5,height-1,front);
-            for (double x : new double[]{6.75,8.5})
-                part(GOLD,x,height/2.-1,front,x+.75,height/2.+1,front+.5);
         }
         for (int i=0;i<f.rows;i++) {
             double y = f.shelfY(i);
@@ -342,6 +375,19 @@ final class FurnitureModels {
             if (open) part(WOOD,1,y-.75,0,15,y,2);
             if (open || i < f.rows-1) part(GOLD,1,y-.5,edge,15,y-.25,edge+.1);
         }
+    }
+
+    private void door(Furnishing f, boolean left) {
+        int height = f == STANDING_APOTHECARY ? 32 : 16;
+        double front = f.doorFront(), bottom = f.shelfY(f.rows-1);
+        double x = left ? 1 : 8.0625, end = left ? 7.9375 : 15;
+        part("glass", x+.5,bottom+.5,front-.5,end-.5,height-1.5,front-.25);
+        for (double rail : new double[]{x,end-.5})
+            part(WOOD,rail,bottom,front-.65,rail+.5,height-1,front);
+        for (double rail : new double[]{bottom,height-1.5})
+            part(WOOD,x+.5,rail,front-.65,end-.5,rail+.5,front);
+        double handle = left ? end-.75 : x;
+        part(GOLD,handle,height/2.-1,front,handle+.75,height/2.+1,front+.5);
     }
 
     private void candle(double x, int y, int h) {

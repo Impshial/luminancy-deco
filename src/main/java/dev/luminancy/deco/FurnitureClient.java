@@ -3,6 +3,7 @@ package dev.luminancy.deco;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import java.util.EnumMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.*;
@@ -24,12 +25,23 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 final class FurnitureClient implements BlockEntityRenderer<FurnitureEntity> {
     private static final ResourceLocation EARTH = ResourceLocation.fromNamespaceAndPath(Architecture.ID, "block/globe_sphere");
 
+    private static final EnumMap<Furnishing, ResourceLocation[]> DOORS = new EnumMap<>(Furnishing.class);
+    static {
+        for (var piece : Furnishing.values()) if (piece.hasDoors()) {
+            DOORS.put(piece, new ResourceLocation[]{
+                    ResourceLocation.fromNamespaceAndPath(Architecture.ID, "block/"+piece.doorModel(true)),
+                    ResourceLocation.fromNamespaceAndPath(Architecture.ID, "block/"+piece.doorModel(false))});
+        }
+    }
     private static final ResourceLocation FLAME = ResourceLocation.parse("minecraft:textures/particle/flame.png");
 
     @SubscribeEvent public static void setup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> MenuScreens.register(LuminancyDeco.STORAGE.get(), StorageScreen::new));
     }
-    @SubscribeEvent public static void models(ModelEvent.RegisterAdditional event) { event.register(EARTH); }
+    @SubscribeEvent public static void models(ModelEvent.RegisterAdditional event) {
+        event.register(EARTH);
+        for (var pair : DOORS.values()) for (var door : pair) event.register(door);
+    }
     @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(LuminancyDeco.FURNITURE.get(), context -> new FurnitureClient());
     }
@@ -49,6 +61,9 @@ final class FurnitureClient implements BlockEntityRenderer<FurnitureEntity> {
             var mc = Minecraft.getInstance();
             if (!event.isUseItem() || event.getHand() != InteractionHand.MAIN_HAND || mc.player == null
                     || mc.gameMode == null || mc.screen != null || !FloatingCandleItem.gesture(mc.player)) return;
+            if (mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit
+                    && mc.level.getBlockState(hit.getBlockPos()).getBlock() instanceof FurnitureBlock block
+                    && block.piece.storage()) return;
             // Suppress both vanilla hand passes. This single vanilla packet also sends the current look.
             event.setCanceled(true);
             event.setSwingHand(false);
@@ -100,6 +115,22 @@ final class FurnitureClient implements BlockEntityRenderer<FurnitureEntity> {
             mc.getBlockRenderer().getModelRenderer().renderModel(pose.last(), buffers.getBuffer(RenderType.solid()),
                     null, mc.getModelManager().getModel(EARTH), 1, 1, 1, light, overlay);
         } else {
+            if (piece.hasDoors()) {
+                double progress = entity.doorPosition(time);
+                float angle = (float)(88 * progress * progress * (3 - 2*progress));
+                double z = piece.doorFront() / 16.0;
+                var pair = DOORS.get(piece);
+                for (int side=0; side<2; side++) {
+                    double x = (side == 0 ? 1 : 15) / 16.0;
+                    pose.pushPose();
+                    pose.translate(x-.5, 0, z-.5);
+                    pose.mulPose(Axis.YP.rotationDegrees(side == 0 ? -angle : angle));
+                    pose.translate(-x, 0, -z);
+                    mc.getBlockRenderer().getModelRenderer().renderModel(pose.last(), buffers.getBuffer(RenderType.cutout()),
+                            null, mc.getModelManager().getModel(pair[side]), 1, 1, 1, light, overlay);
+                    pose.popPose();
+                }
+            }
             for (int slot = 0; slot < piece.slots(); slot++) {
                 var stack = entity.items.getItem(slot);
                 if (stack.isEmpty()) continue;

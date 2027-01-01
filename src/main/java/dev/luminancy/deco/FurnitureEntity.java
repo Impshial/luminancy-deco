@@ -20,6 +20,9 @@ final class FurnitureEntity extends BlockEntity implements MenuProvider, Nameabl
     private Component name;
     private long spinStart = -1;
     private double angle;
+    private int viewers;
+    private boolean opening;
+    private double doorStart, doorFrom;
     static final int DURATION = 90;
 
     FurnitureEntity(BlockPos pos, BlockState state) {
@@ -55,6 +58,22 @@ final class FurnitureEntity extends BlockEntity implements MenuProvider, Nameabl
         }
     }
 
+    // Animate only first-open and last-close transitions. No block entity ticker is needed.
+    private void setDoors(boolean open) {
+        if (opening == open) return;
+        double now = level == null ? 0 : level.getGameTime();
+        doorFrom = doorPosition(now);
+        doorStart = now;
+        opening = open;
+        if (level != null && !level.isClientSide && !isRemoved())
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
+    }
+
+    double doorPosition(double time) {
+        double travel = Math.max(0, time-doorStart) / 8;
+        return opening ? Math.min(1, doorFrom + travel) : Math.max(0, doorFrom - travel);
+    }
+
     double rotation(double time) {
         if (spinStart < 0) return angle;
         double remaining = 1 - Math.max(0, Math.min(1, (time - spinStart) / DURATION));
@@ -87,15 +106,22 @@ final class FurnitureEntity extends BlockEntity implements MenuProvider, Nameabl
         name = tag.contains("CustomName") ? Component.Serializer.fromJson(tag.getString("CustomName")) : null;
         spinStart = tag.contains("SpinStart") ? tag.getLong("SpinStart") : -1;
         angle = tag.getDouble("Angle");
+        if (piece.hasDoors() && tag.contains("DoorsOpen")) setDoors(tag.getBoolean("DoorsOpen"));
         items.stacks.clear();
         ContainerHelper.loadAllItems(tag, items.stacks);
     }
 
-    @Override public CompoundTag getUpdateTag() { return saveWithoutMetadata(); }
+    @Override public CompoundTag getUpdateTag() {
+        var tag = saveWithoutMetadata();
+        // Viewers belong to the current session. Send door state to observers, never save it to disk.
+        if (piece.hasDoors()) tag.putBoolean("DoorsOpen", opening);
+        return tag;
+    }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
     @Override public AABB getRenderBoundingBox() {
-        return new AABB(worldPosition).expandTowards(0, piece == Furnishing.STANDING_APOTHECARY
+        var bounds = new AABB(worldPosition).expandTowards(0, piece == Furnishing.STANDING_APOTHECARY
                 || piece == Furnishing.DISPLAY_PEDESTAL ? 1 : 0, 0);
+        return piece.hasDoors() ? bounds.inflate(.5, 0, .5) : bounds;
     }
 
     void setName(Component name) { this.name = name; sync(); }
@@ -125,6 +151,41 @@ final class FurnitureEntity extends BlockEntity implements MenuProvider, Nameabl
         @Override public ItemStack getItem(int slot) { return stacks.get(slot); }
         @Override public boolean stillValid(Player player) { return owner == null || owner.accessible(player); }
         @Override public void setChanged() { if (owner != null) owner.sync(); }
+
+        @Override public void startOpen(Player player) {
+            if (owner != null && piece.hasDoors() && ++owner.viewers == 1) owner.setDoors(true);
+        }
+
+        @Override public void stopOpen(Player player) {
+            if (owner != null && piece.hasDoors() && --owner.viewers == 0) owner.setDoors(false);
+        }
+
+        // A click fills one slot only. A full matching stack must not spill into an empty slot.
+        void deposit(ItemStack held, boolean creative) {
+            if (held.isEmpty()) return;
+            int limit = Math.min(piece.limit, held.getMaxStackSize());
+            int empty = -1, partial = -1;
+            boolean matched = false;
+            for (int i = 0; i < stacks.size(); i++) {
+                if (!canPlaceItem(i, held)) continue;
+                var stored = getItem(i);
+                if (stored.isEmpty()) {
+                    if (empty < 0) empty = i;
+                } else if (limit > 1 && held.isStackable() && ItemStack.isSameItemSameTags(stored, held)) {
+                    matched = true;
+                    if (stored.getCount() < limit) {
+                        partial = i;
+                        break;
+                    }
+                }
+            }
+            int slot = matched ? partial : empty;
+            if (slot < 0) return;
+            int before = getItem(slot).getCount();
+            int amount = Math.min(limit - before, held.getCount());
+            setItem(slot, held.copyWithCount(before + amount));
+            if (!creative) held.shrink(amount);
+        }
 
         @Override public boolean canPlaceItem(int slot, ItemStack stack) {
             if (piece == Furnishing.POTION_WALL_SHELF) return stack.getItem() instanceof PotionItem;

@@ -5,6 +5,8 @@ import static net.minecraft.world.level.block.state.properties.BlockStatePropert
 import static net.minecraft.world.level.block.state.properties.DoubleBlockHalf.*;
 
 import java.util.EnumMap;
+import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.core.*;
 import net.minecraft.server.level.ServerPlayer;
@@ -122,11 +124,12 @@ class FurnitureBlock extends HorizontalDirectionalBlock {
 
     // Forge calls onItemUseFirst before Block.use, including the parent's wand modes.
     @SubscribeEvent(priority = EventPriority.HIGH)
-    public static void interceptHolder(PlayerInteractEvent.RightClickBlock event) {
-        if (event.getEntity().isShiftKeyDown() && event.getItemStack().getItem() instanceof BlockItem)
-            return;
-        if (event.getLevel().getBlockState(event.getPos()).getBlock() instanceof FurnitureBlock block
-                && block.piece.holder() && event.getUseBlock() != Event.Result.DENY) {
+    public static void interceptFurniture(PlayerInteractEvent.RightClickBlock event) {
+        if (event.getUseBlock() == Event.Result.DENY
+                || !(event.getLevel().getBlockState(event.getPos()).getBlock() instanceof FurnitureBlock block)) return;
+        boolean shift = event.getEntity().isShiftKeyDown();
+        boolean placeAgainstHolder = shift && event.getItemStack().getItem() instanceof BlockItem;
+        if (block.piece.storage() && shift || block.piece.holder() && !placeAgainstHolder) {
             event.setUseItem(Event.Result.DENY);
             event.setUseBlock(Event.Result.ALLOW);
         }
@@ -137,6 +140,12 @@ class FurnitureBlock extends HorizontalDirectionalBlock {
     }
 
     static final class Tomes extends FurnitureBlock {
+        // Keep the old bottom/top values. For upright rows they store the first and second groups.
+        enum Layout implements StringRepresentable {
+            FLAT, LEFT, RIGHT;
+            @Override public String getSerializedName() { return name().toLowerCase(java.util.Locale.ROOT); }
+        }
+        static final EnumProperty<Layout> LAYOUT = EnumProperty.create("layout", Layout.class);
         static final IntegerProperty BOTTOM = IntegerProperty.create("bottom", 0, TOME_VARIANTS-1);
         static final IntegerProperty TOP = IntegerProperty.create("top", 0, TOME_VARIANTS);
 
@@ -145,30 +154,64 @@ class FurnitureBlock extends HorizontalDirectionalBlock {
 
         Tomes() {
             super(STACKED_TOMES);
-            registerDefaultState(defaultBlockState().setValue(BOTTOM, 0).setValue(TOP, 0));
+            registerDefaultState(defaultBlockState().setValue(BOTTOM, 0).setValue(TOP, 0).setValue(LAYOUT, Layout.FLAT));
         }
 
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
             super.createBlockStateDefinition(builder);
-            builder.add(BOTTOM, TOP);
+            builder.add(BOTTOM, TOP, LAYOUT);
         }
 
         @Override public boolean canBeReplaced(BlockState state, BlockPlaceContext ctx) {
-            return state.getValue(TOP) == 0 && ctx.getItemInHand().is(asItem())
+            if (state.getValue(TOP) != 0 || !ctx.getItemInHand().is(asItem())) return false;
+            if (ctx.isSecondaryUseActive()) return state.getValue(LAYOUT) != Layout.FLAT;
+            return state.getValue(LAYOUT) == Layout.FLAT
                     && (!ctx.replacingClickedOnBlock() || ctx.getClickedFace() == Direction.UP);
         }
 
         @Override public BlockState getStateForPlacement(BlockPlaceContext ctx) {
-            var current = ctx.getLevel().getBlockState(ctx.getClickedPos());
-            int layout = ctx.getLevel().random.nextInt(TOME_VARIANTS);
-            if (current.is(this)) return current.setValue(TOP, layout+1);
+            var pos = ctx.getClickedPos();
+            var current = ctx.getLevel().getBlockState(pos);
+            int variant = ctx.getLevel().random.nextInt(TOME_VARIANTS);
+            if (current.is(this)) return current.setValue(TOP, variant + 1);
             var state = super.getStateForPlacement(ctx);
-            return state == null ? null : state.setValue(BOTTOM, layout);
+            if (state == null) return null;
+            state = state.setValue(BOTTOM, variant);
+            if (!ctx.isSecondaryUseActive()) return state;
+
+            // Follow an existing row when extending it across the boundary into the next block.
+            var face = ctx.getClickedFace();
+            if (!ctx.replacingClickedOnBlock() && face.getAxis().isHorizontal()) {
+                var neighbor = ctx.getLevel().getBlockState(pos.relative(face.getOpposite()));
+                if (neighbor.is(this) && neighbor.getValue(LAYOUT) != Layout.FLAT
+                        && neighbor.getValue(FACING).getAxis() != face.getAxis())
+                    state = state.setValue(FACING, neighbor.getValue(FACING));
+            }
+            Direction right = state.getValue(FACING).getCounterClockWise();
+            var hit = ctx.getClickLocation().subtract(pos.getCenter());
+            double offset = hit.x * right.getStepX() + hit.z * right.getStepZ();
+            return state.setValue(LAYOUT, offset > 0 ? Layout.RIGHT : Layout.LEFT);
+        }
+
+        @Override public BlockState mirror(BlockState state, Mirror mirror) {
+            var result = super.mirror(state, mirror);
+            var layout = state.getValue(LAYOUT);
+            if (mirror == Mirror.NONE || layout == Layout.FLAT) return result;
+            return result.setValue(LAYOUT, layout == Layout.LEFT ? Layout.RIGHT : Layout.LEFT);
         }
 
         @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-            if (state.getValue(TOP) == 0) return super.getShape(state,level,pos,ctx);
-            return state.getValue(FACING).getAxis() == Direction.Axis.Z ? FULL : FULL_TURNED;
+            var layout = state.getValue(LAYOUT);
+            boolean pair = state.getValue(TOP) != 0;
+            Direction facing = state.getValue(FACING);
+            if (layout == Layout.FLAT) {
+                if (!pair) return super.getShape(state,level,pos,ctx);
+                return facing.getAxis() == Direction.Axis.Z ? FULL : FULL_TURNED;
+            }
+            Direction end = layout == Layout.LEFT ? facing.getClockWise() : facing.getCounterClockWise();
+            int start = !pair && end.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 8 : 0;
+            int stop = pair ? 16 : start + 8;
+            return end.getAxis() == Direction.Axis.X ? box(start,0,3,stop,13,13) : box(3,0,start,13,13,stop);
         }
     }
 
@@ -200,6 +243,14 @@ class FurnitureBlock extends HorizontalDirectionalBlock {
                                                InteractionHand hand, BlockHitResult hit) {
             var base = upper(state) ? pos.below() : pos;
             if (!(level.getBlockEntity(base) instanceof FurnitureEntity entity)) return InteractionResult.FAIL;
+            if (piece.storage() && player.isShiftKeyDown()) {
+                if (hand == InteractionHand.MAIN_HAND && player.getMainHandItem().isEmpty()
+                        && !player.getOffhandItem().isEmpty()) return InteractionResult.PASS;
+                if (!level.isClientSide && player instanceof ServerPlayer sp && entity.accessible(sp))
+                    entity.items.deposit(sp.getItemInHand(hand), sp.isCreative());
+                // Consume even a rejected deposit so a block isn't placed or a potion drunk.
+                return InteractionResult.CONSUME;
+            }
             if (piece.holder() && hand == InteractionHand.MAIN_HAND && player.getMainHandItem().isEmpty()
                     && entity.items.isEmpty() && entity.accepts(player.getOffhandItem())) return InteractionResult.PASS;
             if (!level.isClientSide && player instanceof ServerPlayer sp && entity.accessible(sp)) {

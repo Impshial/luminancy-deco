@@ -48,6 +48,9 @@ public enum Furnishing {
     public boolean wand() { return this == WALL_WAND_DISPLAY || this == TABLETOP_WAND_DISPLAY; }
     public boolean holder() { return wand() || this == DISPLAY_PEDESTAL; }
     public boolean storage() { return columns > 0; }
+    public boolean hasDoors() { return this == GLASS_WALL_CABINET || this == STANDING_APOTHECARY; }
+    public int doorFront() { return this == STANDING_APOTHECARY ? 13 : 7; }
+    public String doorModel(boolean left) { return id() + (left ? "_left_door" : "_right_door"); }
     public boolean candle() { return this == FLOATING_CANDLE || this == CANDELABRA; }
     public boolean dynamic() { return storage() || holder() || this == GLOBE || candle(); }
     public int slots() { return holder() ? 1 : rows * columns; }

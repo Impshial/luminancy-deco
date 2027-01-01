@@ -9,6 +9,7 @@ final class StorageMenu extends AbstractContainerMenu {
     static final int INVENTORY_X = 12;
     final int divider;
     private final FurnitureEntity.Contents contents;
+    private boolean closed;
 
     StorageMenu(int id, Inventory player, Furnishing piece) {
         this(id, player, new FurnitureEntity.Contents(piece, null));
@@ -18,6 +19,7 @@ final class StorageMenu extends AbstractContainerMenu {
         super(LuminancyDeco.STORAGE.get(), id);
         this.contents = contents;
         piece = contents.piece;
+        contents.startOpen(player.player);
         for (int i = 0; i < piece.slots(); i++) {
             int x = 84 + (i % piece.columns) * 18 - (piece.columns - 1) * 9;
             addSlot(new Slot(contents, i, x, 26 + (i / piece.columns) * 18) {
@@ -30,6 +32,13 @@ final class StorageMenu extends AbstractContainerMenu {
         for (int row = 0; row < 3; row++) for (int x = 0; x < 9; x++)
             addSlot(new Slot(player, 9 + row * 9 + x, INVENTORY_X + x * 18, playerY + row * 18));
         for (int x = 0; x < 9; x++) addSlot(new Slot(player, x, INVENTORY_X + x * 18, playerY + 58));
+    }
+
+    @Override public void removed(Player player) {
+        if (closed) return;
+        closed = true;
+        contents.stopOpen(player);
+        super.removed(player);
     }
 
     @Override public boolean stillValid(Player player) { return contents.stillValid(player); }

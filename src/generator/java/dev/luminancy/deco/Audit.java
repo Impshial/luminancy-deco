@@ -65,6 +65,10 @@ public final class Audit {
                 check(json(DATA + "loot_tables/blocks/" + id).toString().contains("\"name\":\"" + NS + id + "\""), id);
             }
             model(NS + "block/globe_sphere");
+            for (var f : Furnishing.values()) if (f.hasDoors()) {
+                model(NS + "block/" + f.doorModel(true));
+                model(NS + "block/" + f.doorModel(false));
+            }
             int blocks = expected.size() + FURNISHINGS.size();
             check(blocks == 222 && lang.size() == blocks + 1 && lang.has("itemGroup.luminancy_deco"), "Translations");
             checkAccents();

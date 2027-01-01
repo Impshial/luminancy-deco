@@ -57,6 +57,8 @@ dependencies {
             parentVersion = parentMod.mod_version
         }
     }
+    // Test a published parent while a newer sibling is in development without changing mods.toml.
+    parentVersion = providers.gradleProperty('luminancy_build_version').getOrElse(parentVersion)
     implementation fg.deobf("dev.luminancy:luminancy:${parentVersion}")
 }
 

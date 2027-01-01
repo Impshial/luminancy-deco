@@ -120,6 +120,59 @@ public final class FurnitureTests {
     }
 
     @GameTest(template="empty")
+    public static void uprightTomes(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = FakePlayerFactory.getMinecraft(level);
+        var pos = h.absolutePos(new BlockPos(1,1,1));
+        var books = block(STACKED_TOMES);
+        var item = (BlockItem)books.asItem();
+        var variants = new java.util.HashSet<Integer>();
+        float oldYaw = player.getYRot();
+        try {
+            level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
+            player.setPos(pos.south(3).getCenter());
+            for (Direction facing : Direction.Plane.HORIZONTAL) for (int i=0; i<6; i++) {
+                player.setYRot(facing.getOpposite().toYRot());
+                Direction right = facing.getCounterClockWise();
+                Direction end = i%2==0 ? right : right.getOpposite();
+                var hit = new BlockHitResult(pos.getCenter().relative(end,.25).add(0,-.5,0),Direction.UP,pos.below(),false);
+                player.setShiftKeyDown(true);
+                var first = new BlockPlaceContext(level,player,MAIN_HAND,new ItemStack(item),hit);
+                h.assertTrue(item.place(first).consumesAction(),"Place upright " + facing);
+                var half = level.getBlockState(pos);
+                var shape = half.getShape(level,pos);
+                var axis = right.getAxis();
+                double start = end.getAxisDirection()==Direction.AxisDirection.POSITIVE ? .5 : 0;
+                h.assertTrue(shape.min(axis)==start && shape.max(axis)==start+.5,"First group in clicked half");
+                variants.add(half.getValue(FurnitureBlock.Tomes.BOTTOM));
+                player.setShiftKeyDown(false);
+                h.assertTrue(!click(player,STACKED_TOMES,pos,Direction.UP).replacingClickedOnBlock(),"Mixed orientations");
+                player.setShiftKeyDown(true);
+                h.assertTrue(item.place(click(player,STACKED_TOMES,pos,Direction.UP)).consumesAction(),"Fill row");
+                var row = level.getBlockState(pos);
+                h.assertTrue(row.getValue(FurnitureBlock.Tomes.BOTTOM).equals(half.getValue(FurnitureBlock.Tomes.BOTTOM))
+                        && row.getValue(FurnitureBlock.Tomes.TOP)>0 && row.getShape(level,pos).min(axis)==0
+                        && row.getShape(level,pos).max(axis)==1 && level.isEmptyBlock(pos.above()),"Adjacent groups");
+                h.assertTrue(Block.getDrops(row,level,pos,null).get(0).getCount()==2,"Row returns two items");
+                player.setYRot(right.getOpposite().toYRot());
+                h.assertTrue(item.place(click(player,STACKED_TOMES,pos,right)).consumesAction(),"Extend row");
+                var adjacent = pos.relative(right);
+                var more = level.getBlockState(adjacent);
+                var extension = more.getShape(level,adjacent);
+                h.assertTrue(more.getValue(HORIZONTAL_FACING)==facing && (right.getAxisDirection()==Direction.AxisDirection.POSITIVE
+                        ? extension.min(axis)==0 : extension.max(axis)==1),"Flush across block boundary");
+                level.removeBlock(adjacent,false);
+                level.removeBlock(pos,false);
+            }
+            h.assertTrue(variants.size()>1,"Upright layouts vary");
+        } finally {
+            player.setShiftKeyDown(false);
+            player.setYRot(oldYaw);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template="empty")
     public static void suspendCandles(GameTestHelper h) {
         var level = h.getLevel();
         var p = FakePlayerFactory.getMinecraft(level);
@@ -294,6 +347,97 @@ public final class FurnitureTests {
             shelf.items.clearContent();
         }
         p.getInventory().clearContent();
+        h.succeed();
+    }
+
+    private static void deposit(GameTestHelper h, ServerPlayer p, BlockPos pos, ItemStack held, int remaining) {
+        p.setItemInHand(MAIN_HAND,held);
+        var hit = new BlockHitResult(pos.getCenter(), Direction.SOUTH, pos, false);
+        var before = p.containerMenu;
+        var result = p.gameMode.useItemOn(p,h.getLevel(),held,MAIN_HAND,hit);
+        h.assertTrue(result.consumesAction() && before==p.containerMenu && p.getMainHandItem().getCount()==remaining,
+                "Deposit " + held + ", expected remainder " + remaining);
+    }
+
+    @GameTest(template="empty")
+    public static void quickDeposits(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = FakePlayerFactory.getMinecraft(level);
+        var previous = player.gameMode.getGameModeForPlayer();
+        var pos = h.absolutePos(new BlockPos(1,1,1));
+        player.setPos(pos.south(2).getCenter());
+        try {
+            player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            player.setShiftKeyDown(true);
+            for (var piece : Furnishing.values()) {
+                if (!piece.storage()) continue;
+                var state = block(piece).defaultBlockState();
+                level.setBlockAndUpdate(pos,state);
+                if (piece==STANDING_APOTHECARY)
+                    level.setBlockAndUpdate(pos.above(),state.setValue(DOUBLE_BLOCK_HALF,
+                            net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
+                var be = entity(level,pos);
+                var inv = be.items;
+                if (piece==POTION_WALL_SHELF) {
+                    deposit(h,player,pos,new ItemStack(Items.STONE,5),5);
+                    h.assertTrue(inv.isEmpty() && level.isEmptyBlock(pos.south()),"Invalid potion placed a block");
+                    for (int i=0;i<piece.slots();i++) {
+                        deposit(h,player,pos,new ItemStack(Items.POTION),0);
+                        h.assertTrue(inv.getItem(i).is(Items.POTION),"Potion slot " + i);
+                    }
+                    deposit(h,player,pos,new ItemStack(Items.LINGERING_POTION),1);
+                } else {
+                    var target = piece==STANDING_APOTHECARY ? pos.above() : pos;
+                    int last = piece.slots()-1;
+                    inv.setItem(last,new ItemStack(Items.STONE,piece.limit-2));
+                    deposit(h,player,target,new ItemStack(Items.STONE,6),4);
+                    deposit(h,player,pos,new ItemStack(Items.STONE,4),4);
+                    h.assertTrue(inv.getItem(last).getCount()==piece.limit && (last==0 || inv.getItem(0).isEmpty()),
+                            "Fill matching stack without spilling " + piece);
+                    var named = new ItemStack(Items.STONE,3).setHoverName(Component.literal("Different"));
+                    deposit(h,player,target,named,last==0 ? 3 : 0);
+                    h.assertTrue(inv.getItem(0).hasCustomHoverName()==(last>0),"Preserve named stacks");
+                    inv.clearContent();
+                    deposit(h,player,pos,new ItemStack(Items.DIRT,64),64-piece.limit);
+                    h.assertTrue(inv.getItem(0).getCount()==piece.limit && level.isEmptyBlock(pos.south()),
+                            "Limit and block use " + piece);
+                    for (int i=1;i<piece.slots();i++) inv.setItem(i,new ItemStack(Items.IRON_PICKAXE));
+                    deposit(h,player,target,new ItemStack(Items.DIAMOND,5),5);
+                }
+                h.assertTrue(be.doorPosition(level.getGameTime()+10)==0,"Deposit opened doors");
+                inv.clearContent();
+                level.removeBlock(pos,false);
+            }
+        } finally {
+            player.setShiftKeyDown(false);
+            player.getInventory().clearContent();
+            player.gameMode.changeGameModeForPlayer(previous);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template="empty")
+    public static void cabinetViewers(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = FakePlayerFactory.getMinecraft(level);
+        var pos = h.absolutePos(new BlockPos(1,1,1));
+        player.setPos(pos.south(2).getCenter());
+        for (var piece : Furnishing.values()) {
+            if (!piece.storage()) continue;
+            level.setBlockAndUpdate(pos,block(piece).defaultBlockState());
+            var be = entity(level,pos);
+            long t = level.getGameTime();
+            var first = new StorageMenu(1,player.getInventory(),be.items);
+            var second = new StorageMenu(2,player.getInventory(),be.items);
+            h.assertTrue(be.doorPosition(t+4)==(piece.hasDoors()?.5:0),"Mid-swing " + piece);
+            first.removed(player);
+            h.assertTrue(be.doorPosition(t+8)==(piece.hasDoors()?1:0),"Second viewer " + piece);
+            h.assertTrue(!be.saveWithoutMetadata().contains("DoorsOpen")
+                    && be.getUpdateTag().getBoolean("DoorsOpen")==piece.hasDoors(),"Transient door sync");
+            second.removed(player);
+            h.assertTrue(!be.getUpdateTag().getBoolean("DoorsOpen") && be.doorPosition(t+8)==0,"Last viewer");
+            level.removeBlock(pos,false);
+        }
         h.succeed();
     }
 
