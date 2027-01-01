@@ -1,6 +1,7 @@
 package dev.luminancy.deco;
 
 import dev.luminancy.Luminancy;
+import dev.luminancy.SoulVessel;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -184,10 +185,12 @@ final class FurnitureEntity extends BlockEntity implements MenuProvider, Nameabl
             int before = getItem(slot).getCount();
             int amount = Math.min(limit - before, held.getCount());
             setItem(slot, held.copyWithCount(before + amount));
-            if (!creative) held.shrink(amount);
+            // As on the parent cradle, transfer the actual vessel even in Creative.
+            if (!creative || piece == Furnishing.SOUL_VESSEL_RACK) held.shrink(amount);
         }
 
         @Override public boolean canPlaceItem(int slot, ItemStack stack) {
+            if (piece == Furnishing.SOUL_VESSEL_RACK) return SoulVessel.isVessel(stack);
             if (piece == Furnishing.POTION_WALL_SHELF) return stack.getItem() instanceof PotionItem;
             if (piece.wand()) return stack.is(Luminancy.LUMINANCE_WAND.get());
             return piece.columns != 1 || getItem(slot).isEmpty() || ItemStack.isSameItemSameTags(stack, getItem(slot));

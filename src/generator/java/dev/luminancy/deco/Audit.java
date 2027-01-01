@@ -15,7 +15,7 @@ public final class Audit {
     private static final String CLIENT = "assets/luminancy_deco/";
     private static final String DATA = "data/luminancy_deco/";
     private static final Set<String> FURNISHINGS = Set.of(("floating_candle tabletop_wand_display wall_wand_display "
-            + "globe potion_wall_shelf small_ingredient_jar medium_ingredient_jar large_ingredient_jar "
+            + "globe potion_wall_shelf soul_vessel_rack small_ingredient_jar medium_ingredient_jar large_ingredient_jar "
             + "empty_bench glass_wall_cabinet standing_apothecary display_pedestal candelabra stacked_tomes scales "
             + "crying_obsidian_obelisk luminite_obelisk alabastite_obelisk").split(" "));
     private static final String[] STYLES = ("luminite gilded_luminite patinated_luminite polished_luminite "
@@ -39,7 +39,7 @@ public final class Audit {
                 if (name.endsWith(".class")) check(name.startsWith("dev/luminancy/deco/"), name);
             }
             String metadata = read("META-INF/mods.toml");
-            check(metadata.contains("modId=\"luminancy\"\nmandatory=true\nversionRange=\"[0.12.4,)\"\nordering=\"AFTER\"\nside=\"BOTH\""),
+            check(metadata.contains("modId=\"luminancy\"\nmandatory=true\nversionRange=\"[0.14.0,)\"\nordering=\"AFTER\"\nside=\"BOTH\""),
                     "Parent metadata");
             var lang = json(CLIENT + "lang/en_us");
             var expected = new TreeSet<String>();
@@ -70,7 +70,7 @@ public final class Audit {
                 model(NS + "block/" + f.doorModel(false));
             }
             int blocks = expected.size() + FURNISHINGS.size();
-            check(blocks == 222 && lang.size() == blocks + 1 && lang.has("itemGroup.luminancy_deco"), "Translations");
+            check(blocks == 223 && lang.size() == blocks + 1 && lang.has("itemGroup.luminancy_deco"), "Translations");
             checkAccents();
             tags("blocks/mineable/pickaxe", picks);
             tags("blocks/mineable/axe", axes);
@@ -141,11 +141,11 @@ public final class Audit {
                 check(inputs.isEmpty(), "Missing unlock input " + id);
             }
             check(crafting.size() == 336 && cutting == 264, "Architecture recipe counts");
-            check(outputs.size() == 18 && furnishings.size() == 18, "Furniture recipe count");
+            check(outputs.size() == 19 && furnishings.size() == 19, "Furniture recipe count");
             count(DATA + "advancements/", crafting.size() + cutting + furnishings.size());
             checkCraftingPaths(crafting, expected);
             checkFurniturePaths(furnishings, outputs);
-            System.out.printf("Verified 222 items, %d models, %d sprites and 618 recipe unlocks in %s%n",
+            System.out.printf("Verified 223 items, %d models, %d sprites and 619 recipe unlocks in %s%n",
                     models.size(),sprites.size(),args[0]);
         }
     }

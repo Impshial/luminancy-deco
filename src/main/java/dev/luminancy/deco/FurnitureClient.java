@@ -3,6 +3,7 @@ package dev.luminancy.deco;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import dev.luminancy.client.SoulVesselRenderer;
 import java.util.EnumMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
@@ -14,6 +15,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.level.ChunkEvent;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.*;
@@ -24,6 +26,20 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 @Mod.EventBusSubscriber(modid=Architecture.ID, value=Dist.CLIENT, bus=Mod.EventBusSubscriber.Bus.MOD)
 final class FurnitureClient implements BlockEntityRenderer<FurnitureEntity> {
     private static final ResourceLocation EARTH = ResourceLocation.fromNamespaceAndPath(Architecture.ID, "block/globe_sphere");
+
+    // The facing transform below puts the origin at the block's bottom center, +Z toward the viewer.
+    private static final AABB[] VESSEL_BOUNDS = vesselBounds();
+
+    private static AABB[] vesselBounds() {
+        var rack = Furnishing.SOUL_VESSEL_RACK;
+        var bounds = new AABB[rack.slots()];
+        for (int i = 0; i < bounds.length; i++) {
+            double x = (i % rack.columns - 1) * 4.375;
+            double y = rack.shelfY(i / rack.columns);
+            bounds[i] = new AABB((x-2)/16, y/16, -6.375/16, (x+2)/16, (y+4)/16, -2.375/16);
+        }
+        return bounds;
+    }
 
     private static final EnumMap<Furnishing, ResourceLocation[]> DOORS = new EnumMap<>(Furnishing.class);
     static {
@@ -108,6 +124,11 @@ final class FurnitureClient implements BlockEntityRenderer<FurnitureEntity> {
                 tip(flame, pose.last(), width+sway, height, 1, 0);
                 tip(flame, pose.last(), -width+sway, height, 0, 0);
                 pose.popPose();
+            }
+        } else if (piece == Furnishing.SOUL_VESSEL_RACK) {
+            for (int slot = 0; slot < VESSEL_BOUNDS.length; slot++) {
+                var stack = entity.items.getItem(slot);
+                if (!stack.isEmpty()) SoulVesselRenderer.render(stack, VESSEL_BOUNDS[slot], pose, buffers, light, overlay);
             }
         } else if (piece == Furnishing.GLOBE) {
             pose.mulPose(Axis.YP.rotationDegrees((float)entity.rotation(time)));

@@ -1,6 +1,6 @@
 # Luminancy Deco
 
-Version 0.3.2 includes 204 architectural blocks and 18 furnishings. All 222 blocks are obtainable through 354 crafting recipes. The 264 stonecutting recipes are optional shortcuts for architecture.
+Version 0.4.0 includes 204 architectural blocks and 19 furnishings. All 223 blocks are obtainable through 355 crafting recipes. The 264 stonecutting recipes are optional shortcuts for architecture.
 
 Luminite is plum purple. Alabastite is warm ivory. Each stone has natural and polished surfaces, with plain, gilded and patinated versions of each.
 
@@ -11,7 +11,7 @@ Luminite is plum purple. Alabastite is warm ivory. Each stone has natural and po
 | Minecraft Java Edition | 1.20.1 |
 | Forge | 47.4.10 |
 | Java | 17 |
-| Luminancy | 0.12.4 or later for this Minecraft and Forge version |
+| Luminancy | 0.14.0 or later for this Minecraft and Forge version |
 
 Install Luminancy and Luminancy Deco separately on the client and server. Automatons is optional.
 
@@ -27,9 +27,10 @@ Place furnishings like regular blocks, including on the Empty Bench. The origina
 - **Stacked Tomes** — Place normally to stack flat piles. Hold Shift to stand books upright on the clicked half of the block. Shift-place a second group to fill the other half, then continue the row into the next block. Each group has a random layout. Breaking a double pile or full row returns both items.
 - **Wand displays and Display Pedestal** — Right-click to deposit one item. Use an empty hand to retrieve it. Displays accept a Luminance Wand of any rank. The pedestal accepts any item or block.
 - **Globe** — Right-click to spin. The sphere slows to a stop.
+- **Soul Vessel Rack** — Right-click to open six slots for empty or filled Soul Vessels. Shift-right-click to move one vessel into the first free slot, including in Creative. A full rack leaves the vessel in your hand. Hold Shift to preview the captured creatures. Each vessel stays in the position shown in the menu.
 - **Storage** — Right-click to open. Each position on the Potion Wall Shelf holds one potion. The cabinet holds four stacks. Both halves of the apothecary open the same ten slots. Jars hold one type at a time, up to 16, 32 or 64 items or the item's own limit, whichever is lower. Breaking storage drops its contents separately.
 
-Shift-right-click storage to deposit the held stack without opening the menu. A matching stack takes priority. Excess stays in hand, and a full matching stack prevents a second stack from starting. Potion shelves accept one potion at a time. Cabinet and apothecary doors open with the menu and close when the last viewer leaves.
+Shift-right-click to deposit items without opening a menu. Potion shelves and Soul Vessel Racks accept one item per click. Jars, cabinets and apothecaries accept up to one stack per click. A matching stack takes priority. Excess stays in hand, and a full matching stack prevents a second stack from starting. Cabinet and apothecary doors open with the menu and close when the last viewer leaves.
 
 ### Furnishing recipes
 
@@ -43,6 +44,7 @@ Use a crafting table or the normal crafting grid on Luminancy's Artisan's Bench.
 | Tabletop Wand Display | `N.N / T.T / .S.` | N Gold Nugget, T Stick, S Dark Oak Slab | 1 |
 | Wall Wand Display | `N.N / T.T / .P.` | N Gold Nugget, T Stick, P Dark Oak Planks | 1 |
 | Potion Wall Shelf | `SS / TT / SS` | S Dark Oak Slab, T Stick | 1 |
+| Soul Vessel Rack | `SSS / N.N / SSS` | S Dark Oak Slab, N Gold Nugget | 1 |
 | Glass-Doored Wall Cabinet | `PVP / PVP / PNP` | P Dark Oak Planks, V Glass Pane, N Gold Nugget | 1 |
 | Standing Apothecary | `VWV / .W. / PPP` | V Glass Pane, W empty Glass-Doored Wall Cabinet, P Dark Oak Planks | 1 |
 | Small Ingredient Jar | `.S. / V.V / .V.` | S Dark Oak Slab, V Glass Pane | 1 |
@@ -113,9 +115,9 @@ Use the Gradle wrappers in both projects. From this repository in PowerShell, wi
 
 If ForgeGradle reports a certificate validation error on Windows, retry the Gradle command with `"-Djavax.net.ssl.trustStoreType=Windows-ROOT" "-Djavax.net.ssl.trustStore=NONE"` to use the Windows certificate store for that run.
 
-The build uses the Luminancy version from the adjacent checkout when its Minecraft and Forge versions match. Otherwise it uses `luminancy_version` from `gradle.properties`. To use another published version without changing the minimum requirement, pass `"-Pluminancy_build_version=0.13.0"`. The selected version must be available in local Maven as `dev.luminancy:luminancy`.
+The build uses the Luminancy version from the adjacent checkout when its Minecraft and Forge versions match. Otherwise it uses `luminancy_version` from `gradle.properties`. To use another published version without changing the minimum requirement, pass `"-Pluminancy_build_version=0.14.0"`. The selected version must be available in local Maven as `dev.luminancy:luminancy`.
 
-The build validates the JAR in `build/libs/`, including 618 recipe unlocks, the 204 architecture crafting paths and the 18 furniture recipes. The GameTest server checks both crafting grids, the Artisan's Bench, the stonecutter, dependencies, creative entries, placement, storage, drops and waterlogging. Tests and their empty structure stay out of the JAR. Use `-PgameTestDirectory=run/withAutomatons` to run with additional development mods installed in that directory.
+The build validates the JAR in `build/libs/`, including 619 recipe unlocks, the 204 architecture crafting paths and the 19 furniture recipes. The GameTest server checks both crafting grids, the Artisan's Bench, the stonecutter, dependencies, creative entries, placement, storage, Soul Vessel recovery, drops and waterlogging. Tests and their empty structure stay out of the JAR. Use `-PgameTestDirectory=run/withAutomatons` to run with additional development mods installed in that directory.
 
 ## Project layout
 

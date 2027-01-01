@@ -46,6 +46,7 @@ final class FurnitureRecipes {
         shape(TABLETOP_WAND_DISPLAY, 'T', "N N", "T T", " S ");
         shape(WALL_WAND_DISPLAY, 'T', "N N", "T T", " P ");
         shape(POTION_WALL_SHELF, 'S', "SS", "TT", "SS");
+        shape(SOUL_VESSEL_RACK, 'S', "SSS", "N N", "SSS");
         shape(GLASS_WALL_CABINET, 'V', "PVP", "PVP", "PNP");
         shape(STANDING_APOTHECARY, 'W', "VWV", " W ", "PPP");
         shape(SMALL_INGREDIENT_JAR, 'V', " S ", "V V", " V ");

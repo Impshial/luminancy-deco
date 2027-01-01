@@ -32,6 +32,7 @@ public final class FurnitureRecipeTests {
             Map.entry(FLOATING_CANDLE,"CF"), Map.entry(CANDELABRA,"CCC/GIG/.G."),
             Map.entry(EMPTY_BENCH,"SSS/P.P/P.P"), Map.entry(TABLETOP_WAND_DISPLAY,"N.N/T.T/.S."),
             Map.entry(WALL_WAND_DISPLAY,"N.N/T.T/.P."), Map.entry(POTION_WALL_SHELF,"SS/TT/SS"),
+            Map.entry(SOUL_VESSEL_RACK,"SSS/N.N/SSS"),
             Map.entry(GLASS_WALL_CABINET,"PVP/PVP/PNP"), Map.entry(STANDING_APOTHECARY,"VWV/.W./PPP"),
             Map.entry(SMALL_INGREDIENT_JAR,".S./V.V/.V."), Map.entry(MEDIUM_INGREDIENT_JAR,"VJV/.V."),
             Map.entry(LARGE_INGREDIENT_JAR,"VMV/.V."),

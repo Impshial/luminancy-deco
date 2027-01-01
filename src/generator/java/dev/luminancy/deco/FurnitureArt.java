@@ -9,6 +9,8 @@ import static dev.luminancy.deco.Generate.*;
 final class FurnitureArt {
     static void generate() throws IOException {
         paint("walnut", 0x724033, 0x834d38, 0x985c40, 0x60323a);
+        paint("dark_oak", 0x744022, 0x834b29, 0x995932, 0x5e321b);
+        paint("oak_back", 0x452617, 0x50301c, 0x5b361e, 0x3b2114);
         paint("ebony", 0x341f32, 0x48283b, 0x543042, 0x2a1b2b);
         paint("brass", 0xb57133, 0xe4a646, 0xffdb78, 0x9d5426);
         paint("saffron", 0xd98935, 0xffcd60, 0xffed91);
@@ -30,6 +32,12 @@ final class FurnitureArt {
             int hash = Math.floorMod(179*x + 271*y + 37*x*y + y*y*43, 101);
             int color = colors[hash % colors.length];
             switch (name) {
+                case "dark_oak", "oak_back" -> {
+                    // Short horizontal streaks so even the slim shelf has visible grain.
+                    int run = (u + v % 3) / (2 + v % 2);
+                    int grain = (run * 41 + v * 29 + run * v * 13 + v * v) % 17;
+                    color = colors[grain < 7 ? 0 : grain < 13 ? 1 : grain < 15 ? 2 : 3];
+                }
                 case "walnut", "ebony" -> {
                     int grain = (y * 7 + x/5 + y*y + (hash < 11 ? 2 : 0)) % 9;
                     color = colors[grain < 4 ? 0 : grain < 7 ? 1 : grain == 7 ? 2 : 3];

@@ -378,7 +378,16 @@ public final class FurnitureTests {
                             net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
                 var be = entity(level,pos);
                 var inv = be.items;
-                if (piece==POTION_WALL_SHELF) {
+                if (piece==SOUL_VESSEL_RACK) {
+                    deposit(h,player,pos,new ItemStack(Items.STONE,5),5);
+                    h.assertTrue(inv.isEmpty() && level.isEmptyBlock(pos.south()),"Invalid rack deposit placed a block");
+                    var held = new ItemStack(Luminancy.SOUL_VESSEL.get(),16);
+                    for (int i=0;i<6;i++) {
+                        deposit(h,player,pos,held,15-i);
+                        h.assertTrue(SoulVessel.isVessel(inv.getItem(i)) && inv.getItem(i).getCount()==1,"Vessel slot " + i);
+                    }
+                    deposit(h,player,pos,held,10);
+                } else if (piece==POTION_WALL_SHELF) {
                     deposit(h,player,pos,new ItemStack(Items.STONE,5),5);
                     h.assertTrue(inv.isEmpty() && level.isEmptyBlock(pos.south()),"Invalid potion placed a block");
                     for (int i=0;i<piece.slots();i++) {

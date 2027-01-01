@@ -9,6 +9,7 @@ public enum Furnishing {
     WALL_WAND_DISPLAY("Wall Wand Display"),
     GLOBE("Globe"),
     POTION_WALL_SHELF("Potion Wall Shelf", 3, 2, 1),
+    SOUL_VESSEL_RACK("Soul Vessel Rack", 3, 2, 1),
     SMALL_INGREDIENT_JAR("Small Ingredient Jar", 1, 1, 16),
     MEDIUM_INGREDIENT_JAR("Medium Ingredient Jar", 1, 1, 32),
     LARGE_INGREDIENT_JAR("Large Ingredient Jar", 1, 1, 64),
@@ -37,7 +38,10 @@ public enum Furnishing {
     }
 
     public String id() { return name().toLowerCase(Locale.ROOT); }
-    public boolean wall() { return this == WALL_WAND_DISPLAY || this == POTION_WALL_SHELF || this == GLASS_WALL_CABINET; }
+    public boolean wall() {
+        return this == WALL_WAND_DISPLAY || this == POTION_WALL_SHELF || this == SOUL_VESSEL_RACK
+                || this == GLASS_WALL_CABINET;
+    }
     public boolean tabletop() {
         return switch (this) {
             case TABLETOP_WAND_DISPLAY, GLOBE, SMALL_INGREDIENT_JAR, MEDIUM_INGREDIENT_JAR,
@@ -64,7 +68,7 @@ public enum Furnishing {
     public String tool() {
         return switch (this) {
             case EMPTY_BENCH, STACKED_TOMES, WALL_WAND_DISPLAY, TABLETOP_WAND_DISPLAY,
-                    GLASS_WALL_CABINET, STANDING_APOTHECARY, POTION_WALL_SHELF, GLOBE -> "axe";
+                    GLASS_WALL_CABINET, STANDING_APOTHECARY, POTION_WALL_SHELF, SOUL_VESSEL_RACK, GLOBE -> "axe";
             case FLOATING_CANDLE -> "";
             default -> "pickaxe";
         };
@@ -76,6 +80,7 @@ public enum Furnishing {
             case STANDING_APOTHECARY -> 25.25 - 5.75 * row;
             case GLASS_WALL_CABINET -> 8.25 - 6.75 * row;
             case POTION_WALL_SHELF -> 8 - 7 * row;
+            case SOUL_VESSEL_RACK -> 7.375 - 5.375 * row;
             default -> throw new IllegalStateException(id());
         };
     }

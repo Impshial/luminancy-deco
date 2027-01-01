@@ -71,6 +71,8 @@ final class FurnitureModels {
         }
         json(ASSETS+"blockstates/"+name, obj("variants", states));
         var icon = obj("parent", NS+"block/"+item);
+        if (f == SOUL_VESSEL_RACK) icon.put("display", obj("gui", obj("rotation", List.of(20,32,0),
+                "translation", List.of(2,0,0), "scale", List.of(.85,.85,.85))));
         if (f == FLOATING_CANDLE) icon.put("display", obj("gui", obj("rotation", List.of(15,30,0),
                 "translation", List.of(0,7.5,0), "scale", List.of(1.85,1.85,1.85))));
         json(ASSETS+"models/item/"+name, icon);
@@ -96,6 +98,10 @@ final class FurnitureModels {
                 double u = lateral ? p.z : p.x, w = lateral ? p.c-p.z : p.a-p.x;
                 double h = cap ? p.c-p.z : b-y, v = cap ? p.z : Math.max(0,Math.ceil(b/16)*16-b);
                 if (v+h > 16) { v = 0; h = Math.min(16,h); }
+                // Use the same two-by-two brass highlight on all four square fittings.
+                if (material.equals(GOLD) && name.equals(SOUL_VESSEL_RACK.id())) {
+                    u = 7; v = 4; w = h = 2;
+                }
                 if (material.equals("glass")) {
                     u = 0; v = 0; w = 16; h = 16;
                     if (!cap && p.b-p.y > 16) {
@@ -323,6 +329,7 @@ final class FurnitureModels {
                 tier(DARK,w-2,w,.5); tier("cork",w-2,w+.5,1.5);
             }
             case GLASS_WALL_CABINET, STANDING_APOTHECARY, POTION_WALL_SHELF -> cabinet(f);
+            case SOUL_VESSEL_RACK -> vesselRack();
             case SCALES -> {
                 tier(DARK,6,0,1); tier(GOLD,4,1,1); tier(GOLD,1,2,10); tier("jade",2,11,1.5);
                 part(GOLD,2,10,7.5,14,11,8.5);
@@ -348,6 +355,21 @@ final class FurnitureModels {
                 tier(plate,12,13,.5); tier(stone,12,13.5,2.5);
             }
             default -> throw new IllegalArgumentException(f.id());
+        }
+    }
+
+    private void vesselRack() {
+        String oak = "dark_oak";
+        double base = SOUL_VESSEL_RACK.shelfY(1), middle = SOUL_VESSEL_RACK.shelfY(0);
+        part(oak,0,.5,0,16,base,6.5);
+        part(oak,0,12.25,0,16,13.75,6.5);
+        part("oak_back",1.25,base,0,14.75,12.25,1);
+        part(oak,1.25,middle-.625,1,14.75,middle,6);
+        for (double x : new double[]{.75,15.25}) {
+            part(oak,x-.75,0,0,x+.75,.5,6.5);
+            part(oak,x-.5,base,0,x+.5,12.25,6);
+            for (double y : new double[]{1.25,13})
+                part(GOLD,x-.4375,y-.4375,6.5,x+.4375,y+.4375,6.75);
         }
     }
 

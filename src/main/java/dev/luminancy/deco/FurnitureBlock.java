@@ -43,7 +43,7 @@ class FurnitureBlock extends HorizontalDirectionalBlock {
     private static Properties properties(Furnishing piece) {
         Block material = switch (piece) {
             case FLOATING_CANDLE -> Blocks.CANDLE;
-            case GLASS_WALL_CABINET, EMPTY_BENCH, STANDING_APOTHECARY, POTION_WALL_SHELF,
+            case GLASS_WALL_CABINET, EMPTY_BENCH, STANDING_APOTHECARY, POTION_WALL_SHELF, SOUL_VESSEL_RACK,
                     TABLETOP_WAND_DISPLAY, WALL_WAND_DISPLAY, GLOBE -> Blocks.DARK_OAK_PLANKS;
             case SMALL_INGREDIENT_JAR, MEDIUM_INGREDIENT_JAR, LARGE_INGREDIENT_JAR -> Blocks.GLASS;
             case STACKED_TOMES -> Blocks.BOOKSHELF;
@@ -75,6 +75,7 @@ class FurnitureBlock extends HorizontalDirectionalBlock {
             case WALL_WAND_DISPLAY -> box(1,5,0,15,11,4);
             case GLOBE -> Shapes.or(box(4,0,4,12,3,12),box(2,3,2,14,16,14));
             case POTION_WALL_SHELF -> box(0,0,0,16,15,5);
+            case SOUL_VESSEL_RACK -> box(0,0,0,16,13.75,6.75);
             case GLASS_WALL_CABINET -> box(0,0,0,16,16,7.5);
             case STANDING_APOTHECARY -> box(0,0,3,16,16,13.5);
             case SMALL_INGREDIENT_JAR, MEDIUM_INGREDIENT_JAR, LARGE_INGREDIENT_JAR -> {
@@ -125,8 +126,10 @@ class FurnitureBlock extends HorizontalDirectionalBlock {
     // Forge calls onItemUseFirst before Block.use, including the parent's wand modes.
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void interceptFurniture(PlayerInteractEvent.RightClickBlock event) {
-        if (event.getUseBlock() == Event.Result.DENY
-                || !(event.getLevel().getBlockState(event.getPos()).getBlock() instanceof FurnitureBlock block)) return;
+        if (!(event.getLevel().getBlockState(event.getPos()).getBlock() instanceof FurnitureBlock block)) return;
+        // A filled vessel releases on first use, even on an ordinary click. Never use it on the rack.
+        if (block.piece == SOUL_VESSEL_RACK) event.setUseItem(Event.Result.DENY);
+        if (event.getUseBlock() == Event.Result.DENY) return;
         boolean shift = event.getEntity().isShiftKeyDown();
         boolean placeAgainstHolder = shift && event.getItemStack().getItem() instanceof BlockItem;
         if (block.piece.storage() && shift || block.piece.holder() && !placeAgainstHolder) {
