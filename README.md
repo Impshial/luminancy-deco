@@ -13,7 +13,7 @@ Luminite is plum purple. Alabastite is warm ivory. Each stone has natural and po
 | Java | 17 |
 | Luminancy | 0.14.0 or later for this Minecraft and Forge version |
 
-Install Luminancy and Luminancy Deco separately on the client and server. Automatons is optional.
+Install Luminancy and Luminancy Deco separately on the client and server. Luminancy Automatons is optional.
 
 ## Upgrading from 0.3.0
 
@@ -117,7 +117,7 @@ If ForgeGradle reports a certificate validation error on Windows, retry the Grad
 
 The build uses the Luminancy version from the adjacent checkout when its Minecraft and Forge versions match. Otherwise it uses `luminancy_version` from `gradle.properties`. To use another published version without changing the minimum requirement, pass `"-Pluminancy_build_version=0.14.0"`. The selected version must be available in local Maven as `dev.luminancy:luminancy`.
 
-The build validates the JAR in `build/libs/`, including 619 recipe unlocks, the 204 architecture crafting paths and the 19 furniture recipes. The GameTest server checks both crafting grids, the Artisan's Bench, the stonecutter, dependencies, creative entries, placement, storage, Soul Vessel recovery, drops and waterlogging. Tests and their empty structure stay out of the JAR. Use `-PgameTestDirectory=run/withAutomatons` to run with additional development mods installed in that directory.
+The build validates the JAR in `build/libs/`, including 619 recipe unlocks, the 204 architecture crafting paths and the 19 furniture recipes. The GameTest server checks both crafting grids, the Artisan's Bench, the stonecutter, dependencies, creative entries, placement, storage, Soul Vessel recovery, drops and waterlogging. Tests and their empty structure stay out of the JAR. Use `-PgameTestDirectory=run/withLuminancyAutomatons` to run with additional development mods installed in that directory.
 
 ## Project layout
 
