@@ -72,7 +72,7 @@ final class FurnitureModels {
         json(ASSETS+"blockstates/"+name, obj("variants", states));
         var icon = obj("parent", NS+"block/"+item);
         if (f == SOUL_VESSEL_RACK) icon.put("display", obj("gui", obj("rotation", List.of(20,32,0),
-                "translation", List.of(2,0,0), "scale", List.of(.85,.85,.85))));
+                "translation", List.of(2,0,0), "scale", List.of(.8,.8,.8))));
         if (f == FLOATING_CANDLE) icon.put("display", obj("gui", obj("rotation", List.of(15,30,0),
                 "translation", List.of(0,7.5,0), "scale", List.of(1.85,1.85,1.85))));
         json(ASSETS+"models/item/"+name, icon);
@@ -362,13 +362,13 @@ final class FurnitureModels {
         String oak = "dark_oak";
         double base = SOUL_VESSEL_RACK.shelfY(1), middle = SOUL_VESSEL_RACK.shelfY(0);
         part(oak,0,.5,0,16,base,6.5);
-        part(oak,0,12.25,0,16,13.75,6.5);
-        part("oak_back",1.25,base,0,14.75,12.25,1);
-        part(oak,1.25,middle-.625,1,14.75,middle,6);
+        part(oak,0,14.5,0,16,16,6.5);
+        part("oak_back",1.25,base,0,14.75,14.5,1);
+        part(oak,1.25,middle-.5,1,14.75,middle,6);
         for (double x : new double[]{.75,15.25}) {
             part(oak,x-.75,0,0,x+.75,.5,6.5);
-            part(oak,x-.5,base,0,x+.5,12.25,6);
-            for (double y : new double[]{1.25,13})
+            part(oak,x-.5,base,0,x+.5,14.5,6);
+            for (double y : new double[]{1.25,15.25})
                 part(GOLD,x-.4375,y-.4375,6.5,x+.4375,y+.4375,6.75);
         }
     }

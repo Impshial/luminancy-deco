@@ -80,7 +80,7 @@ public enum Furnishing {
             case STANDING_APOTHECARY -> 25.25 - 5.75 * row;
             case GLASS_WALL_CABINET -> 8.25 - 6.75 * row;
             case POTION_WALL_SHELF -> 8 - 7 * row;
-            case SOUL_VESSEL_RACK -> 7.375 - 5.375 * row;
+            case SOUL_VESSEL_RACK -> 8.5 - 6.5 * row;
             default -> throw new IllegalStateException(id());
         };
     }

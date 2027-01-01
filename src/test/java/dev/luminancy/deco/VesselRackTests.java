@@ -32,6 +32,8 @@ public final class VesselRackTests {
         player.setPos(pos.south(2).getCenter());
         level.setBlockAndUpdate(pos,LuminancyDeco.block(SOUL_VESSEL_RACK).defaultBlockState());
         var rack = (FurnitureEntity)level.getBlockEntity(pos);
+        h.assertTrue(level.getBlockState(pos).getShape(level,pos).max(Direction.Axis.Y) == 1,
+                "Binder Rack reaches the top of the block");
         var items = rack.items;
         var inv = player.getInventory();
         h.assertTrue(rack.getDisplayName().getString().equals("Binder Rack"), "Binder Rack menu title");

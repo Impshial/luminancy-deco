@@ -75,7 +75,7 @@ class FurnitureBlock extends HorizontalDirectionalBlock {
             case WALL_WAND_DISPLAY -> box(1,5,0,15,11,4);
             case GLOBE -> Shapes.or(box(4,0,4,12,3,12),box(2,3,2,14,16,14));
             case POTION_WALL_SHELF -> box(0,0,0,16,15,5);
-            case SOUL_VESSEL_RACK -> box(0,0,0,16,13.75,6.75);
+            case SOUL_VESSEL_RACK -> box(0,0,0,16,16,6.75);
             case GLASS_WALL_CABINET -> box(0,0,0,16,16,7.5);
             case STANDING_APOTHECARY -> box(0,0,3,16,16,13.5);
             case SMALL_INGREDIENT_JAR, MEDIUM_INGREDIENT_JAR, LARGE_INGREDIENT_JAR -> {
