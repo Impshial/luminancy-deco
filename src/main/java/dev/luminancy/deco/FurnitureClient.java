@@ -16,6 +16,7 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.level.ChunkEvent;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.*;
@@ -33,10 +34,13 @@ final class FurnitureClient implements BlockEntityRenderer<FurnitureEntity> {
     private static AABB[] vesselBounds() {
         var rack = Furnishing.SOUL_VESSEL_RACK;
         var bounds = new AABB[rack.slots()];
+        // The shared renderer fits the projecting caps inside the bounds.
+        // Anchor the bottom corners on each shelf in the rack's local space.
+        double side = 4, gap = .375;
         for (int i = 0; i < bounds.length; i++) {
-            double x = (i % rack.columns - 1) * 4.375;
-            double y = rack.shelfY(i / rack.columns);
-            bounds[i] = new AABB((x-2)/16, y/16, -6.375/16, (x+2)/16, (y+4)/16, -2.375/16);
+            double x = (i % rack.columns - 1) * (side + gap);
+            double y = rack.shelfY(i / rack.columns) + side / 2;
+            bounds[i] = AABB.ofSize(new Vec3(x/16, y/16, -4.375/16), side/16, side/16, side/16);
         }
         return bounds;
     }

@@ -34,6 +34,7 @@ public final class VesselRackTests {
         var rack = (FurnitureEntity)level.getBlockEntity(pos);
         var items = rack.items;
         var inv = player.getInventory();
+        h.assertTrue(rack.getDisplayName().getString().equals("Binder Rack"), "Binder Rack menu title");
         inv.clearContent();
         var menu = new StorageMenu(1,inv,items);
         var other = new StorageMenu(2,inv,items);
@@ -124,7 +125,7 @@ public final class VesselRackTests {
             h.assertTrue(drops.size()==7 && drops.stream().allMatch(d->d.getItem().getCount()==1)
                     && drops.stream().filter(d->d.getItem().is(vessel)).count()==6
                     && drops.stream().anyMatch(d->d.getItem().is(state.getBlock().asItem()) && !d.getItem().hasTag()),
-                    "One empty rack and six separate vessels");
+                    "One empty rack and six separate Binders");
             var recovered = drops.stream().map(ItemEntity::getItem).filter(SoulVessel::isOccupied).toList();
             h.assertTrue(recovered.size()==1 && ItemStack.matches(full,recovered.get(0)) && level.getEntity(mob.getUUID())==null,
                     "One intact occupied vessel");

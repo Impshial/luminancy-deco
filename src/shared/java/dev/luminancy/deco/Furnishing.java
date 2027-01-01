@@ -9,7 +9,7 @@ public enum Furnishing {
     WALL_WAND_DISPLAY("Wall Wand Display"),
     GLOBE("Globe"),
     POTION_WALL_SHELF("Potion Wall Shelf", 3, 2, 1),
-    SOUL_VESSEL_RACK("Soul Vessel Rack", 3, 2, 1),
+    SOUL_VESSEL_RACK("Binder Rack", 3, 2, 1),
     SMALL_INGREDIENT_JAR("Small Ingredient Jar", 1, 1, 16),
     MEDIUM_INGREDIENT_JAR("Medium Ingredient Jar", 1, 1, 32),
     LARGE_INGREDIENT_JAR("Large Ingredient Jar", 1, 1, 64),

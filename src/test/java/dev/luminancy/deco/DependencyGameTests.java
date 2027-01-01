@@ -25,7 +25,7 @@ public final class DependencyGameTests {
         helper.assertTrue(dependency.getVersionRange().containsVersion(parent.getVersion()), "Incompatible parent version");
         helper.assertTrue(Luminancy.LUMITE_DUST.isPresent() && Luminancy.OXIDIZED_COPPER_INGOT.isPresent(),
                 "The required Luminancy ingredients are missing");
-        helper.assertTrue(Luminancy.SOUL_VESSEL.isPresent(), "Missing Luminancy Soul Vessel");
+        helper.assertTrue(Luminancy.SOUL_VESSEL.isPresent(), "Missing Luminancy Binder");
         helper.assertTrue(deco.getDependencies().stream().noneMatch(dep -> dep.getModId().equals("luminancy_automatons")
                 && dep.isMandatory()), "Luminancy Automatons must remain optional");
         helper.succeed();
