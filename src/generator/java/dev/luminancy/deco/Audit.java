@@ -71,6 +71,7 @@ public final class Audit {
             }
             int blocks = expected.size() + FURNISHINGS.size();
             check(blocks == 223 && lang.size() == blocks + 1 && lang.has("itemGroup.luminancy_deco"), "Translations");
+            checkLuminite();
             checkAccents();
             tags("blocks/mineable/pickaxe", picks);
             tags("blocks/mineable/axe", axes);
@@ -183,6 +184,42 @@ public final class Audit {
         String path = CLIENT + "textures/block/" + id + ".png";
         try (var data = jar.getInputStream(jar.getEntry(path))) {
             return ImageIO.read(data);
+        }
+    }
+
+    private static void checkLuminite() throws IOException {
+        var stone = Textures.source("stone");
+        var bricks = Textures.source("stone_bricks");
+        var polished = Textures.source("polished_luminite");
+        var palette = new HashSet<Integer>();
+        for (var source : List.of(stone, bricks, polished))
+            for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) palette.add(source.getRGB(x,y));
+
+        for (var style : List.of("luminite", "polished_luminite")) {
+            var base = style.startsWith("polished") ? polished : stone;
+            for (var face : List.of("front", "side", "top")) {
+                var block = sprite(style + "_block_" + face);
+                var brick = sprite(style + "_bricks_" + face);
+                var small = sprite(style + "_small_bricks_" + face);
+                for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++) {
+                    int u = x/2, v = y/2;
+                    check(block.getRGB(x,y) == base.getRGB(u,v), "Luminite source " + style + " " + face);
+                    boolean seam = v % 8 == 7 || u == (v < 8 ? 15 : 7);
+                    if (base == stone || seam)
+                        check(brick.getRGB(x,y) == bricks.getRGB(u,v), "Brick source " + style + " " + face);
+                    if (v % 4 == 3 || u % 8 == (v/4 % 2 == 0 ? 7 : 3)) {
+                        int mortar = small.getRGB(x,y);
+                        check(mortar == bricks.getRGB(15,0) || mortar == bricks.getRGB(0,7), "Small brick mortar " + style);
+                    }
+                }
+            }
+            for (var path : sprites) {
+                String prefix = NS + "block/";
+                if (!path.startsWith(prefix + style + "_")) continue;
+                var image = sprite(path.substring(prefix.length()));
+                for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++)
+                    check(palette.contains(image.getRGB(x,y)), "Unexpected plum color in " + path);
+            }
         }
     }
 

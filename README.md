@@ -1,6 +1,6 @@
 # Luminancy Deco
 
-Version 0.4.1 includes 204 architectural blocks and 19 furnishings. All 223 blocks are obtainable through 355 crafting recipes. The 264 stonecutting recipes are optional shortcuts for architecture.
+Version 0.4.2 includes 204 architectural blocks and 19 furnishings. All 223 blocks are obtainable through 355 crafting recipes. The 264 stonecutting recipes are optional shortcuts for architecture.
 
 Luminite is plum purple. Alabastite is warm ivory. Each stone has natural and polished surfaces, with plain, gilded and patinated versions of each.
 
@@ -127,4 +127,5 @@ The build validates the JAR in `build/libs/`, including 619 recipe unlocks, the 
 - Catalog and shape dimensions — `src/shared/java/dev/luminancy/deco/Architecture.java`
 - Furniture catalog and shelf positions — `src/shared/java/dev/luminancy/deco/Furnishing.java`
 - Model, texture and data generators and JAR audit — `src/generator/java/dev/luminancy/deco/`
+- Luminite source textures — `src/generator/resources/luminite/`. The generator doubles each 16×16 pixel grid without smoothing and adds masonry details and metalwork at 32×32.
 - Generated resources — `build/generated/architecture/`. Edit the generator and rerun `generateArchitecture` to change them.

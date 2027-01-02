@@ -8,11 +8,10 @@ import java.io.IOException;
 import javax.imageio.ImageIO;
 
 /**
- * Original stone pixel art. Coordinates are in sixteenths, with a second sample
- * per axis for half-pixel edges on the metal, polished bevels and joints.
+ * Each source pixel occupies two samples per axis. Metalwork, bevels and
+ * carved details can use half pixels without filtering the underlying stone.
  */
 final class Textures {
-    private static final int[] PLUM = {0x402348,0x4b2a52,0x562f5b,0x603563,0x6c3a6e,0x804779,0x904e87};
     private static final int[] IVORY = {0xc3a9b6,0xd1b9bb,0xdec8c6,0xead6cb,0xf1dfce,0xfaebd9,0xfff7e3};
     private static final int[] GOLD = {0x623017,0xbf6b17,0xec9f20,0xffce35,0xffea77,0xfff9c0};
     private static final int[] VERDIGRIS = {0x103a31,0x176648,0x209c68,0x32d998,0x73f5be,0xc2ffdc};
@@ -21,12 +20,26 @@ final class Textures {
     private final boolean pale;
     private final int[] metal;
     private final int joint;
+    private final BufferedImage plum, bricks;
 
-    private Textures(Style style) {
+    private Textures(Style style) throws IOException {
         this.style = style;
         pale = style.stone() == Stone.ALABASTITE;
         metal = style.metal() == Metal.GILDED ? GOLD : VERDIGRIS;
-        joint = pale ? 0x957e90 : 0x29172f;
+        plum = pale ? null : source(style.polished() ? "polished_luminite" : "stone");
+        bricks = pale ? null : source("stone_bricks");
+        joint = pale ? 0x957e90 : bricks.getRGB(15, 0);
+    }
+
+    static BufferedImage source(String name) throws IOException {
+        String path = "/luminite/" + name + "_plum.png";
+        try (var in = Textures.class.getResourceAsStream(path)) {
+            if (in == null) throw new IOException("Missing " + path);
+            var image = ImageIO.read(in);
+            if (image == null || image.getWidth() != 16 || image.getHeight() != 16)
+                throw new IOException("Expected a 16x16 PNG at " + path);
+            return image;
+        }
     }
 
     @FunctionalInterface
@@ -64,25 +77,47 @@ final class Textures {
     }
 
     private int stone(int x, int y) {
+        if (!pale) return plum.getRGB(x/2, y/2);
         int grain = fleck(x / 2, y / 2);
         if (style.polished()) {
-            int base = pale ? 0xe7d5cd : 0x6e3d71;
-            if (grain >= 249) return mix(base, pale ? 0xfffbe7 : 0xe08bc9, 47);
+            int base = 0xe7d5cd;
+            if (grain >= 249) return mix(base, 0xfffbe7, 47);
             return mix(base, grain < 115 ? joint : 0xffefea, grain % 9);
         }
         int patch = fleck(x / 4, y / 4 + 25);
         int index = (grain + 2 * patch + fleck(x / 8, y / 8 + 51)) * 7 / 1021;
-        return (pale ? IVORY : PLUM)[index];
+        return IVORY[index];
     }
 
     private int edge(int base, int x, int y, int left, int top, int right, int bottom) {
-        if (!style.polished()) return base;
+        if (!pale || !style.polished()) return base;
         if (x == right || y == bottom) return mix(base, joint, 70);
-        if (x == left || y == top) return mix(base, pale ? 0xfffee7 : 0xf39edd, 57);
+        if (x == left || y == top) return mix(base, 0xfffee7, 57);
         return base;
     }
 
+    // Keep the original stagger and one-pixel mortar. For the smaller bond,
+    // sample both ends of each four-pixel span, including the seam at 7 or 15.
+    private int plumBrick(boolean small, int x, int y) {
+        int u = small ? smallSample(x) : x;
+        int v = small ? smallSample(y) : y;
+        int across = (u + (v < 8 ? 0 : 8)) % 16;
+        if (!style.polished() || across == 15 || v % 8 == 7)
+            return bricks.getRGB(u,v);
+
+        // Move the polished stone's lit edges to each brick. Use only the
+        // interior grain where a brick continues across a block boundary.
+        int px = across == 0 ? 0 : Math.min(14, Math.max(1, x));
+        int py = v % 8 == 0 ? 0 : y;
+        return plum.getRGB(px,py);
+    }
+
+    private static int smallSample(int p) {
+        return p % 8 * 2 + (p % 4 == 0 ? 0 : 1);
+    }
+
     private int bond(Form family, String face, int x, int y) {
+        if (!pale && family != BLOCK) return plumBrick(family == SMALL_BRICKS, x/2, y/2);
         int base = stone(x, y);
         if (family == BLOCK) return base;
         boolean small = family == SMALL_BRICKS;
@@ -106,6 +141,20 @@ final class Textures {
         return base;
     }
 
+    private int surface(Form family, String face, int x, int y, int inset, int top, int bottom) {
+        if (!pale && style.polished() && family == BLOCK) {
+            // A slab, tread or wall post cuts off part of the supplied rim.
+            // Move only that edge to the cut, leaving the other pixels intact.
+            int u = x/2, v = y/2;
+            if (u == inset/2) u = 0;
+            if (u == (31-inset)/2) u = 15;
+            if (v == top/2) v = 0;
+            if (v == bottom/2) v = 15;
+            return plum.getRGB(u,v);
+        }
+        return edge(bond(family,face,x,y), x,y,inset,top,31-inset,bottom);
+    }
+
     // Six by six stepped stud, centered over a single two-sample belt.
     private int belt(int base, int x, int relativeY, boolean stud) {
         if (style.metal() == Metal.NONE) return base;
@@ -122,13 +171,13 @@ final class Textures {
 
     private void masonry(Form family) throws IOException {
         String prefix = family.name().toLowerCase(java.util.Locale.ROOT) + "_";
-        paint(prefix + "top", (x,y) -> edge(bond(family, "top", x, y), x,y,0,0,31,31));
+        paint(prefix + "top", (x,y) -> surface(family,"top",x,y,0,0,31));
         // Local stairs ascend east. Keep the courses parallel to the risers
         // and give each eight-unit tread its own exposed polished edge.
         paint(prefix + "tread", (x,y) -> {
             int u = y, v = 31 - x;
             int start = v < 16 ? 0 : 16;
-            return edge(bond(family, "tread", u, v), u, v, 0, start, 31, start + 15);
+            return surface(family,"tread",u,v,0,start,start+15);
         });
         for (String face : new String[]{"front", "side", "half", "return", "riser", "post", "arm"}) {
             boolean half = face.equals("half") || face.equals("return");
@@ -136,11 +185,10 @@ final class Textures {
                     || (family == SMALL_BRICKS && (face.equals("side") || face.equals("return")));
             String bond = face.equals("return") ? "side" : face.equals("arm") ? "post" : face;
             paint(prefix + face, (x,y) -> {
-                int background = bond(family, bond, x, y);
                 int left = face.equals("post") ? 8 : 0;
                 int top = half ? 16 : 0;
                 int bottom = face.equals("riser") ? 15 : 31;
-                background = edge(background, x,y,left,top,31-left,bottom);
+                int background = surface(family,bond,x,y,left,top,bottom);
                 if (face.equals("riser")) return background;
                 return belt(background, x, y - (half ? 24 : 16), stud);
             });
@@ -159,15 +207,30 @@ final class Textures {
     private int flutes(int x, int y) {
         if (style.metal() != Metal.NONE && (x == 2 || x == 29)) return metal[y % 13 == 1 ? 5 : 3];
         // The shaft samples [2,30). Each groove is exactly four samples wide.
+        if (!pale && x >= 6 && x <= 26) {
+            return switch ((x - 6) % 8) {
+                case 0 -> joint;
+                case 1, 2 -> bricks.getRGB(y/2,7);
+                case 3 -> bricks.getRGB(0,6);
+                case 4 -> highlight(y);
+                default -> stone(x,y);
+            };
+        }
         if (x >= 6 && x < 26 && (x - 6) % 8 < 4)
             return mix(joint, stone(x,y), (x - 6) % 8 == 0 ? 0 : 12);
         return stone(x, y);
     }
 
+    private int highlight(int position) {
+        // The last pixel of the top course is mortar, not an illuminated edge.
+        int u = Math.min(position/2, 14);
+        return (style.polished() ? plum : bricks).getRGB(u,0);
+    }
+
     private int step(int x, int y) {
         if (style.metal() != Metal.NONE && (y == 16 || y == 23)) return metal[x % 9 == 0 ? 5 : 3];
-        if (y == 16 || y == 24) return mix(stone(x,y), 0xffead6, 20);
-        if (y == 23 || y == 31) return mix(stone(x,y), joint, 37);
+        if (y == 16 || y == 24) return pale ? mix(stone(x,y), 0xffead6, 20) : highlight(x);
+        if (y == 23 || y == 31) return pale ? mix(stone(x,y), joint, 37) : joint;
         return stone(x, y);
     }
 
@@ -180,8 +243,8 @@ final class Textures {
     private int trim(int x, int y) {
         if (style.metal() != Metal.NONE && (y == 3 || y == 9)) return metal[x % 7 == 0 ? 5 : 3];
         int base = stone(x,y);
-        if (y == 4 || y == 10) return mix(base, joint, 56);
-        if (y == 0 || y == 8) return mix(base, 0xffebe2, 18);
+        if (y == 4 || y == 10) return pale ? mix(base, joint, 56) : joint;
+        if (y == 0 || y == 8) return pale ? mix(base, 0xffebe2, 18) : highlight(x);
         return base;
     }
 }
