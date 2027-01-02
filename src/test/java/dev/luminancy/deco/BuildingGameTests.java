@@ -56,9 +56,10 @@ public final class BuildingGameTests {
         var p = h.absolutePos(CENTER);
         var player = FakePlayerFactory.getMinecraft(level);
         player.setYRot(180);
-        for (var registry : List.of(ForgeRegistries.ITEMS, ForgeRegistries.BLOCKS))
-            h.assertTrue(registry.getKeys().stream().filter(id -> id.getNamespace().equals(ID)).count() == 204 + Furnishing.values().length,
-                    "Unexpected Deco registry size");
+        h.assertTrue(ForgeRegistries.BLOCKS.getKeys().stream().filter(id -> id.getNamespace().equals(ID)).count() == 635,
+                "Unexpected Deco block count");
+        h.assertTrue(ForgeRegistries.ITEMS.getKeys().stream().filter(id -> id.getNamespace().equals(ID)).count() == 639,
+                "Unexpected Deco item count");
         level.setBlockAndUpdate(p.north(), Blocks.STONE.defaultBlockState());
         for (Style style : STYLES) for (Form form : Form.values()) {
             var block = block(style,form);
@@ -88,7 +89,7 @@ public final class BuildingGameTests {
         CreativeModeTabs.tryRebuildTabContents(level.enabledFeatures(), true, level.registryAccess());
         var tab = BuiltInRegistries.CREATIVE_MODE_TAB.get(ResourceLocation.fromNamespaceAndPath(ID, ID));
         var entries = List.copyOf(tab.getDisplayItems());
-        h.assertTrue(entries.size() == 204 + Furnishing.values().length, "Creative entry count");
+        h.assertTrue(entries.size() == 639 && entries.stream().map(ItemStack::getItem).distinct().count() == 639, "Creative entry count");
         int index = 0;
         for (var style : STYLES) {
             for (var form : Form.values())
@@ -115,6 +116,13 @@ public final class BuildingGameTests {
         }
         for (var piece : Furnishing.values())
             h.assertTrue(entries.get(index++).is(LuminancyDeco.block(piece).asItem()), "Tab order " + piece);
+        for (String name : List.of("tenebris_dye", "lysium_dye", "velslate_dye", "corslate_dye")) {
+            var id = ResourceLocation.fromNamespaceAndPath(ID, name);
+            var item = entries.get(index++).getItem();
+            h.assertTrue(item.getClass() == Item.class && id.equals(ForgeRegistries.ITEMS.getKey(item))
+                    && !ForgeRegistries.BLOCKS.containsKey(id) && !new ItemStack(item).is(net.minecraftforge.common.Tags.Items.DYES),
+                    "Standalone dye " + name);
+        }
         h.succeed();
     }
 

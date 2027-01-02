@@ -21,17 +21,31 @@ public enum Furnishing {
     STACKED_TOMES("Stacked Tomes"),
     SCALES("Scales"),
     CRYING_OBSIDIAN_OBELISK("Crying Obsidian Obelisk"),
-    LUMINITE_OBELISK("Luminite Obelisk"),
-    ALABASTITE_OBELISK("Alabastite Obelisk");
+    LUMINITE_OBELISK(Architecture.Stone.LUMINITE),
+    ALABASTITE_OBELISK(Architecture.Stone.ALABASTITE),
+    TENEBRIS_OBELISK(Architecture.Stone.TENEBRIS),
+    LYSIUM_OBELISK(Architecture.Stone.LYSIUM),
+    VELSLATE_OBELISK(Architecture.Stone.VELSLATE),
+    CORSLATE_OBELISK(Architecture.Stone.CORSLATE);
 
     public static final int TOME_VARIANTS = 6;
     public final String title;
+    public final Architecture.Stone obeliskStone;
     public final int columns, rows, limit;
 
     Furnishing(String title) { this(title, 0, 0, 1); }
 
+    Furnishing(Architecture.Stone stone) {
+        this(stone.title() + " Obelisk", 0, 0, 1, stone);
+    }
+
     Furnishing(String title, int columns, int rows, int limit) {
+        this(title, columns, rows, limit, null);
+    }
+
+    Furnishing(String title, int columns, int rows, int limit, Architecture.Stone obeliskStone) {
         this.title = title;
+        this.obeliskStone = obeliskStone;
         this.columns = columns;
         this.rows = rows;
         this.limit = limit;

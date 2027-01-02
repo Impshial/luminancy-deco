@@ -20,7 +20,7 @@ final class FurnitureModels {
             tomes();
             return;
         }
-        if (f == CRYING_OBSIDIAN_OBELISK || f == LUMINITE_OBELISK || f == ALABASTITE_OBELISK) {
+        if (f == CRYING_OBSIDIAN_OBELISK || f.obeliskStone != null) {
             obelisk(f);
         } else {
             m.build(f);
@@ -174,14 +174,10 @@ final class FurnitureModels {
         return band.charAt(Math.floorMod(column, band.length()));
     }
 
-    // One mesh shared by all three stones. Consecutive rings make the plinth, shaft and pyramid.
+    // One mesh shared by all stones. Consecutive rings make the plinth, shaft and pyramid.
     private static void obelisk(Furnishing f) throws IOException {
-        String texture = switch (f) {
-            case CRYING_OBSIDIAN_OBELISK -> "minecraft:block/crying_obsidian";
-            case LUMINITE_OBELISK -> NS+"block/luminite_block_top";
-            case ALABASTITE_OBELISK -> NS+"block/alabastite_block_top";
-            default -> throw new IllegalArgumentException(f.id());
-        };
+        String texture = f == CRYING_OBSIDIAN_OBELISK ? "minecraft:block/crying_obsidian"
+                : NS + "block/" + f.obeliskStone.id() + "_block_top";
         json(ASSETS+"models/block/"+f.id(), obj("parent","minecraft:block/block", "loader","forge:obj",
                 "model",NS+"models/obelisk.obj", "automatic_culling",false, "emissive_ambient",false,
                 "textures",obj("stone",texture,"particle","#stone")));

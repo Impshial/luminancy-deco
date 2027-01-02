@@ -29,8 +29,6 @@ final class FurnitureRecipes {
             case 'W' -> NS + GLASS_WALL_CABINET.id();
             case 'J' -> NS + SMALL_INGREDIENT_JAR.id();
             case 'M' -> NS + MEDIUM_INGREDIENT_JAR.id();
-            case 'U' -> NS + "luminite_block";
-            case 'Z' -> NS + "alabastite_block";
             default -> throw new IllegalArgumentException("Unknown ingredient " + key);
         };
     }
@@ -57,8 +55,12 @@ final class FurnitureRecipes {
         shape(STACKED_TOMES, 'K', "K", "K", "K");
         shape(SCALES, 'H', "GGG", "H H", " I ");
         shape(CRYING_OBSIDIAN_OBELISK, 'O', "O", "O", "O");
-        shape(LUMINITE_OBELISK, 'U', "U", "U", "U");
-        shape(ALABASTITE_OBELISK, 'Z', "Z", "Z", "Z");
+        for (var piece : values()) if (piece.obeliskStone != null) {
+            String block = NS + piece.obeliskStone.id() + "_block";
+            // Retain the two original recipe keys.
+            String key = piece == ALABASTITE_OBELISK ? "Z" : "U";
+            write(piece, block, obj(key, obj("item", block)), key, key, key);
+        }
     }
 
     private static void shape(Furnishing piece, char discovery, String... rows) throws IOException {
@@ -69,8 +71,12 @@ final class FurnitureRecipes {
             if ("JMW".indexOf(c) >= 0) value.put("type", NS + "empty_furniture");
             keys.put(String.valueOf(c), value);
         }
+        write(piece, item(discovery), keys, rows);
+    }
+
+    private static void write(Furnishing piece, String discovery, java.util.Map<String, Object> keys, String... rows) throws IOException {
         json(DATA + "recipes/" + piece.id(), obj("type", "minecraft:crafting_shaped", "category", "building",
                 "pattern", rows, "key", keys, "result", obj("item", NS + piece.id(), "count", piece == EMPTY_BENCH ? 2 : 1)));
-        unlock(piece.id(), item(discovery), null);
+        unlock(piece.id(), discovery, null);
     }
 }

@@ -1,8 +1,15 @@
 # Luminancy Deco
 
-Version 0.4.3 includes 204 architectural blocks and 19 furnishings. All 223 blocks are obtainable through 355 crafting recipes. The 264 stonecutting recipes are optional shortcuts for architecture.
+Version 0.4.4 adds Tenebris, Lysium, Velslate and Corslate. Each of the six materials has 17 forms, two surfaces (natural and polished) and three finishes (plain, gilded and patinated).
 
-Luminite is plum purple. Alabastite is warm ivory. Each stone has natural and polished surfaces, with plain, gilded and patinated versions of each.
+| Category | Blocks | Standalone items | Crafting recipes | Stonecutting recipes |
+| --- | ---: | ---: | ---: | ---: |
+| Architecture | 612 | 0 | 1,008 | 792 |
+| Furnishings | 23 | 0 | 23 | 0 |
+| Dyes | 0 | 4 | 4 | 0 |
+| Total | 635 | 4 | 1,035 | 792 |
+
+All 639 items are craftable without a stonecutter. Luminite is plum purple and Alabastite is warm ivory.
 
 Gilded and patinated stone and brick blocks, slabs and stairs have a centered stud on all four sides of the metal band.
 
@@ -59,17 +66,34 @@ Use a crafting table or the normal crafting grid on Luminancy's Artisan's Bench.
 | Crying Obsidian Obelisk | `O / O / O` | O Crying Obsidian | 1 |
 | Luminite Obelisk | `U / U / U` | U Luminite Block | 1 |
 | Alabastite Obelisk | `Z / Z / Z` | Z Alabastite Block | 1 |
+| Tenebris Obelisk | `T / T / T` | T Tenebris Block | 1 |
+| Lysium Obelisk | `L / L / L` | L Lysium Block | 1 |
+| Velslate Obelisk | `V / V / V` | V Velslate Block | 1 |
+| Corslate Obelisk | `C / C / C` | C Corslate Block | 1 |
 
 Jar and cabinet upgrades consume the empty containers. The result starts empty. Use ordinary undyed candles, clear glass panes and plain natural stone blocks where specified.
 
 ## Architectural crafting
 
-Use a 3×3 crafting table for the two base recipes. Luminancy supplies Lumite Dust and Oxidized Copper Ingots.
+Luminancy supplies Lumite Dust and Oxidized Copper Ingots. Craft the dyes in any order in your inventory, a crafting table or the Artisan's Bench. Each recipe uses one Lumite Dust and one of each listed vanilla dye. The result is one Deco dye used only for its matching stone.
+
+| Deco dye | Vanilla dyes | Stone color |
+| --- | --- | --- |
+| Tenebris Dye | Purple + Gray | Deep purple |
+| Lysium Dye | Purple + White | Muted lavender |
+| Velslate Dye | Purple + Black | Near-black purple |
+| Corslate Dye | Green + Black | Near-black green |
+
+Use Gray Dye for Tenebris and Black Dye for both slates. Light Gray Dye and ink sacs cannot substitute. Fill the outer eight slots of a crafting table or Artisan's Bench with identical blocks and put the listed ingredient in the center. Use regular Deepslate for both slates. Smelt Cobbled Deepslate first if needed.
 
 | Outer eight slots | Center | Result |
 | --- | --- | --- |
 | Stone | Lumite Dust | 8 Luminite Blocks |
 | Calcite | Lumite Dust | 8 Alabastite Blocks |
+| Stone | Tenebris Dye | 8 Tenebris Blocks |
+| Stone | Lysium Dye | 8 Lysium Blocks |
+| Deepslate | Velslate Dye | 8 Velslate Blocks |
+| Deepslate | Corslate Dye | 8 Corslate Blocks |
 | 8 identical pieces without metal | Gold Ingot | 8 gilded pieces of the same type |
 | 8 identical pieces without metal | Oxidized Copper Ingot | 8 patinated pieces of the same type |
 
@@ -119,7 +143,7 @@ If ForgeGradle reports a certificate validation error on Windows, retry the Grad
 
 The build uses the Luminancy version from the adjacent checkout when its Minecraft and Forge versions match. Otherwise it uses `luminancy_version` from `gradle.properties`. To use another published version without changing the minimum requirement, pass `"-Pluminancy_build_version=0.14.0"`. The selected version must be available in local Maven as `dev.luminancy:luminancy`.
 
-The build validates the JAR in `build/libs/`, including 619 recipe unlocks, the 204 architecture crafting paths and the 19 furniture recipes. The GameTest server checks both crafting grids, the Artisan's Bench, the stonecutter, dependencies, creative entries, placement, storage, Binder recovery, drops and waterlogging. Tests and their empty structure stay out of the JAR. Use `-PgameTestDirectory=run/withLuminancyAutomatons` to run with additional development mods installed in that directory.
+The build validates the JAR in `build/libs/`, including 1,827 recipe unlocks and crafting paths from raw ingredients to all 639 items. The GameTest server checks both crafting grids, the Artisan's Bench, the stonecutter, dependencies, creative entries, placement, storage, Binder recovery, drops and waterlogging. Tests and their empty structure stay out of the JAR. Use `-PgameTestDirectory=run/withLuminancyAutomatons` to run with additional development mods installed in that directory.
 
 ## Project layout
 
@@ -129,5 +153,6 @@ The build validates the JAR in `build/libs/`, including 619 recipe unlocks, the 
 - Catalog and shape dimensions — `src/shared/java/dev/luminancy/deco/Architecture.java`
 - Furniture catalog and shelf positions — `src/shared/java/dev/luminancy/deco/Furnishing.java`
 - Model, texture and data generators and JAR audit — `src/generator/java/dev/luminancy/deco/`
-- Luminite source textures — `src/generator/resources/luminite/`. The generator doubles each 16×16 pixel grid without smoothing and adds masonry details and metalwork at 32×32.
+- Dye icons — `src/main/resources/assets/luminancy_deco/textures/item/`. Each transparent 16×16 PNG ships unchanged.
+- Stone source textures — `src/generator/resources/<material>/`. Alabastite is procedural. The generator doubles each 16×16 pixel grid without smoothing and adds masonry details and metalwork at 32×32.
 - Generated resources — `build/generated/architecture/`. Edit the generator and rerun `generateArchitecture` to change them.

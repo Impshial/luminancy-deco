@@ -70,14 +70,34 @@ public final class Generate {
         }
         for (var tool : tools.entrySet()) tag("blocks/mineable/" + tool.getKey(), tool.getValue());
         FurnitureRecipes.generate();
+        for (Stone stone : DYED) {
+            String id = stone.dyeId();
+            names.put("item." + ID + "." + id, stone.title() + " Dye");
+            json(ASSETS + "models/item/" + id, obj("parent", "minecraft:item/generated",
+                    "textures", obj("layer0", NS + "item/" + id)));
+        }
+        dye(Stone.TENEBRIS, "purple", "gray");
+        dye(Stone.LYSIUM, "purple", "white");
+        dye(Stone.VELSLATE, "purple", "black");
+        dye(Stone.CORSLATE, "green", "black");
         json(ASSETS + "lang/en_us", names);
         for (Kind kind : List.of(Kind.SLAB, Kind.STAIRS, Kind.WALL)) {
             String name = kind == Kind.STAIRS ? "stairs" : kind.name().toLowerCase(Locale.ROOT) + "s";
             for (String type : List.of("blocks", "items")) tag(type + "/" + name, tagged.get(kind));
         }
-        if (all.size() != 204 || crafting != 336 || cutting != 264) throw new IllegalStateException("Catalog count");
-        System.out.printf("Generated %d architecture blocks (%d crafting, %d cutting) and %d furnishings%n",
-                all.size(), crafting, cutting, Furnishing.values().length);
+        if (all.size() != 612 || crafting != 1008 || cutting != 792 || Furnishing.values().length != 23
+                || DYED.size() != 4 || names.size() != 640) throw new IllegalStateException("Catalog count");
+        System.out.printf("Generated %d architecture blocks (%d crafting, %d cutting), %d furnishings and %d dyes%n",
+                all.size(), crafting, cutting, Furnishing.values().length, DYED.size());
+    }
+
+    private static void dye(Stone stone, String color, String shade) throws IOException {
+        String id = stone.dyeId();
+        json(DATA + "recipes/" + id, obj("type", "minecraft:crafting_shapeless", "category", "misc",
+                "ingredients", List.of(obj("item", DUST), obj("item", "minecraft:" + color + "_dye"),
+                        obj("item", "minecraft:" + shade + "_dye")),
+                "result", obj("item", NS + id, "count", 1)));
+        unlock(id, DUST, null);
     }
 
     private static void tag(String name, List<String> ids) throws IOException {
@@ -114,8 +134,12 @@ public final class Generate {
         String full = NS + style.id(BLOCK);
         if (form == BLOCK && !style.polished()) {
             if (style.metal() == Metal.NONE) {
-                ring(id, "stone", style.stone() == Stone.LUMINITE ? "minecraft:stone" : "minecraft:calcite",
-                        DUST, id);
+                switch (style.stone()) {
+                    case LUMINITE -> ring(id, "stone", "minecraft:stone", DUST, id);
+                    case ALABASTITE -> ring(id, "stone", "minecraft:calcite", DUST, id);
+                    case TENEBRIS, LYSIUM -> ring(id, "stone", "minecraft:stone", NS + style.stone().dyeId(), id);
+                    case VELSLATE, CORSLATE -> ring(id, "stone", "minecraft:deepslate", NS + style.stone().dyeId(), id);
+                }
             }
             String polished = new Style(style.stone(), true, style.metal()).id(BLOCK);
             shape(polished + "_from_polishing", "polish", full, null, polished, 4, "##", "##");

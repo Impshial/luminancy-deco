@@ -9,7 +9,15 @@ import java.util.stream.Collectors;
 public final class Architecture {
     public static final String ID = "luminancy_deco";
 
-    public enum Stone { LUMINITE, ALABASTITE }
+    public enum Stone {
+        LUMINITE, ALABASTITE, TENEBRIS, LYSIUM, VELSLATE, CORSLATE;
+
+        public String id() { return name().toLowerCase(Locale.ROOT); }
+        public String title() { return name().charAt(0) + id().substring(1); }
+        public String dyeId() { return id() + "_dye"; }
+    }
+
+    public static final List<Stone> DYED = List.of(Stone.TENEBRIS, Stone.LYSIUM, Stone.VELSLATE, Stone.CORSLATE);
     public enum Metal { NONE, GILDED, PATINATED }
     public enum Kind { FULL, SLAB, STAIRS, WALL, COLUMN, TRIM, TILE }
 

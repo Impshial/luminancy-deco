@@ -60,11 +60,13 @@ public final class LuminancyDeco {
             ITEMS.register(piece.id(), () -> piece == Furnishing.FLOATING_CANDLE
                     ? new FloatingCandleItem(block.get()) : new BlockItem(block.get(), new Item.Properties()));
         }
+        for (Stone stone : Architecture.DYED)
+            ITEMS.register(stone.dyeId(), () -> new Item(new Item.Properties()));
         TABS.register(ID, () -> CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup." + ID))
                 .withTabsBefore(ResourceLocation.fromNamespaceAndPath(Luminancy.MOD_ID, Luminancy.MOD_ID))
                 .icon(() -> new ItemStack(CATALOG.get("gilded_luminite_pillar_base").get()))
-                .displayItems((parameters, output) -> CATALOG.values().forEach(block -> output.accept(block.get())))
+                .displayItems((parameters, output) -> ITEMS.getEntries().forEach(item -> output.accept(item.get())))
                 .build());
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(LuminancyDeco::removedFurniture);
         var bus = context.getModEventBus();
@@ -89,9 +91,19 @@ public final class LuminancyDeco {
             if (entry.getKey().getPath().equals("crystal_ball")) entry.warn();
     }
 
+    static MapColor mapColor(Stone stone) {
+        return switch (stone) {
+            case LUMINITE -> MapColor.COLOR_PURPLE;
+            case ALABASTITE -> MapColor.QUARTZ;
+            case TENEBRIS -> MapColor.TERRACOTTA_PURPLE;
+            case LYSIUM -> MapColor.TERRACOTTA_MAGENTA;
+            case VELSLATE -> MapColor.COLOR_BLACK;
+            case CORSLATE -> MapColor.COLOR_GREEN;
+        };
+    }
+
     private static Block create(Style style, Form form) {
-        Properties stone = Properties.copy(Blocks.STONE_BRICKS)
-                .mapColor(style.stone() == Stone.LUMINITE ? MapColor.COLOR_PURPLE : MapColor.QUARTZ);
+        Properties stone = Properties.copy(Blocks.STONE_BRICKS).mapColor(mapColor(style.stone()));
         return switch (form.kind) {
             case FULL, TILE -> new Block(stone);
             case SLAB -> new SlabBlock(stone);

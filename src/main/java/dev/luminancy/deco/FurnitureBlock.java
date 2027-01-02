@@ -50,7 +50,9 @@ class FurnitureBlock extends HorizontalDirectionalBlock {
             case CANDELABRA, SCALES -> Blocks.GOLD_BLOCK;
             default -> Blocks.STONE_BRICKS;
         };
-        return Properties.of().mapColor(material.defaultMapColor()).sound(material.defaultBlockState().getSoundType())
+        var color = piece.obeliskStone != null && Architecture.DYED.contains(piece.obeliskStone) ? LuminancyDeco.mapColor(piece.obeliskStone)
+                : material.defaultMapColor();
+        return Properties.of().mapColor(color).sound(material.defaultBlockState().getSoundType())
                 .strength(piece == FLOATING_CANDLE ? .1f : material == Blocks.GLASS ? .4f : 1.5f)
                 .noOcclusion().pushReaction(PushReaction.BLOCK).lightLevel(s -> piece.light());
     }

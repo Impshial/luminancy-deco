@@ -17,10 +17,16 @@ public final class Audit {
     private static final Set<String> FURNISHINGS = Set.of(("floating_candle tabletop_wand_display wall_wand_display "
             + "globe potion_wall_shelf soul_vessel_rack small_ingredient_jar medium_ingredient_jar large_ingredient_jar "
             + "empty_bench glass_wall_cabinet standing_apothecary display_pedestal candelabra stacked_tomes scales "
-            + "crying_obsidian_obelisk luminite_obelisk alabastite_obelisk").split(" "));
-    private static final String[] STYLES = ("luminite gilded_luminite patinated_luminite polished_luminite "
-            + "gilded_polished_luminite patinated_polished_luminite alabastite gilded_alabastite "
-            + "patinated_alabastite polished_alabastite gilded_polished_alabastite patinated_polished_alabastite").split(" ");
+            + "crying_obsidian_obelisk luminite_obelisk alabastite_obelisk tenebris_obelisk lysium_obelisk "
+            + "velslate_obelisk corslate_obelisk").split(" "));
+    private static final Map<String, Set<String>> DYES = Map.of(
+            "tenebris_dye", Set.of("luminancy:lumite_dust", "minecraft:purple_dye", "minecraft:gray_dye"),
+            "lysium_dye", Set.of("luminancy:lumite_dust", "minecraft:purple_dye", "minecraft:white_dye"),
+            "velslate_dye", Set.of("luminancy:lumite_dust", "minecraft:purple_dye", "minecraft:black_dye"),
+            "corslate_dye", Set.of("luminancy:lumite_dust", "minecraft:green_dye", "minecraft:black_dye"));
+    private static final List<String> STYLES = List.of("luminite", "alabastite", "tenebris", "lysium", "velslate", "corslate")
+            .stream().flatMap(stone -> List.of("", "gilded_", "patinated_", "polished_", "gilded_polished_",
+                    "patinated_polished_").stream().map(prefix -> prefix + stone)).toList();
     private static final String[] FORMS = ("block slab stairs wall bricks brick_slab brick_stairs brick_wall "
             + "small_bricks small_brick_slab small_brick_stairs small_brick_wall pillar pillar_base pillar_capital "
             + "trim square_tile").split(" ");
@@ -70,8 +76,11 @@ public final class Audit {
                 model(NS + "block/" + f.doorModel(false));
             }
             int blocks = expected.size() + FURNISHINGS.size();
-            check(blocks == 223 && lang.size() == blocks + 1 && lang.has("itemGroup.luminancy_deco"), "Translations");
-            checkLuminite();
+            int items = blocks + DYES.size();
+            check(blocks == 635 && items == 639 && lang.size() == items + 1 && lang.has("itemGroup.luminancy_deco"), "Translations");
+            for (String dye : DYES.keySet()) checkDye(dye, lang);
+            for (var stone : Architecture.Stone.values())
+                if (stone != Architecture.Stone.ALABASTITE) checkStone(stone);
             checkAccents();
             tags("blocks/mineable/pickaxe", picks);
             tags("blocks/mineable/axe", axes);
@@ -82,12 +91,13 @@ public final class Audit {
                 for (String folder : List.of("items/", "blocks/")) tags(folder + plural, group);
             }
             count(CLIENT + "blockstates/", blocks);
-            count(CLIENT + "models/item/", blocks);
+            count(CLIENT + "models/item/", items);
             count(CLIENT + "models/block/", models.size());
-            count(CLIENT + "textures/", sprites.size());
+            count(CLIENT + "textures/", sprites.size() + DYES.size());
             count(DATA + "loot_tables/", blocks);
             var crafting = new ArrayList<Route>();
             var furnishings = new ArrayList<Route>();
+            var dyes = new ArrayList<Route>();
             var outputs = new HashSet<String>();
             int cutting = 0;
             for (String path : paths) {
@@ -101,6 +111,19 @@ public final class Audit {
                 var ingredients = criterion.getAsJsonObject("conditions").getAsJsonArray("items");
                 var recipe = json(DATA + "recipes/" + id);
                 var inputs = new HashSet<String>();
+                if (DYES.containsKey(id)) {
+                    var result = recipe.getAsJsonObject("result");
+                    var parts = recipe.getAsJsonArray("ingredients");
+                    check(recipe.get("type").getAsString().equals("minecraft:crafting_shapeless")
+                            && parts.size() == 3 && result.get("item").getAsString().equals(NS + id)
+                            && result.get("count").getAsInt() == 1, "Dye recipe " + id);
+                    for (var part : parts) inputs.add(part.getAsJsonObject().get("item").getAsString());
+                    check(inputs.equals(DYES.get(id)), "Dye inputs " + id);
+                    check(ingredients.size() == 1 && ingredients.get(0).getAsJsonObject().getAsJsonArray("items")
+                            .get(0).getAsString().equals("luminancy:lumite_dust"), "Dye unlock " + id);
+                    dyes.add(new Route(inputs, NS + id));
+                    continue;
+                }
                 if (FURNISHINGS.contains(id)) {
                     boolean candle = id.equals("floating_candle");
                     check(recipe.get("type").getAsString().equals(candle ? "minecraft:crafting_shapeless" : "minecraft:crafting_shaped"), id);
@@ -141,30 +164,46 @@ public final class Audit {
                 }
                 check(inputs.isEmpty(), "Missing unlock input " + id);
             }
-            check(crafting.size() == 336 && cutting == 264, "Architecture recipe counts");
-            check(outputs.size() == 19 && furnishings.size() == 19, "Furniture recipe count");
-            count(DATA + "advancements/", crafting.size() + cutting + furnishings.size());
+            check(crafting.size() == 1008 && cutting == 792, "Architecture recipe counts");
+            check(outputs.size() == 23 && furnishings.size() == 23 && dyes.size() == 4, "Furnishing and dye counts");
+            count(DATA + "advancements/", 1827);
+            count(DATA + "recipes/", 1827);
+            crafting.addAll(dyes);
+            crafting.addAll(furnishings);
+            expected.addAll(outputs);
+            DYES.keySet().forEach(id -> expected.add(NS + id));
             checkCraftingPaths(crafting, expected);
-            checkFurniturePaths(furnishings, outputs);
-            System.out.printf("Verified 223 items, %d models, %d sprites and 619 recipe unlocks in %s%n",
-                    models.size(),sprites.size(),args[0]);
+            System.out.printf("Verified %d items, %d block models, %d sprites and %d recipe unlocks in %s%n",
+                    items, models.size(), sprites.size() + DYES.size(), crafting.size() + cutting, args[0]);
+        }
+    }
+
+    private static void checkDye(String id, JsonObject lang) throws IOException {
+        String name = Character.toUpperCase(id.charAt(0)) + id.substring(1, id.indexOf('_')) + " Dye";
+        check(name.equals(lang.get("item.luminancy_deco." + id).getAsString()), id);
+        var model = json(CLIENT + "models/item/" + id);
+        check(model.get("parent").getAsString().equals("minecraft:item/generated")
+                && model.getAsJsonObject("textures").get("layer0").getAsString().equals(NS + "item/" + id), id);
+        String path = CLIENT + "textures/item/" + id + ".png";
+        check(paths.contains(path), "Missing " + path);
+        try (var data = jar.getInputStream(jar.getEntry(path))) {
+            var icon = ImageIO.read(data);
+            check(icon != null && icon.getWidth() == 16 && icon.getHeight() == 16
+                    && icon.getColorModel().hasAlpha() && icon.getRGB(8,8) >>> 24 == 255, path);
+            for (int x : new int[]{0,15}) for (int y : new int[]{0,15})
+                check(icon.getRGB(x,y) >>> 24 == 0, "Opaque corner " + id);
         }
     }
 
     private record Route(Set<String> inputs, String result) {}
 
-    private static void checkFurniturePaths(List<Route> routes, Set<String> outputs) {
-        var available = new HashSet<>(Set.of(NS+"luminite_block", NS+"alabastite_block"));
-        for (var item : "candle gold_ingot gold_nugget dark_oak_planks dark_oak_slab stick glass_pane compass blue_dye green_dye book chain crying_obsidian".split(" "))
-            available.add("minecraft:" + item);
-        for (var item : "infused_glowstone_dust steel_ingot infused_lumite_shard iron_gear polished_crying_obsidian".split(" "))
-            available.add("luminancy:" + item);
-        expand(routes, outputs, available);
-    }
-
     private static void checkCraftingPaths(List<Route> crafting, Set<String> expected) {
-        var available = new HashSet<>(Set.of("minecraft:stone", "minecraft:calcite", "luminancy:lumite_dust",
-                "minecraft:gold_ingot", "luminancy:oxidized_copper_ingot"));
+        var available = new HashSet<String>();
+        for (var item : ("stone calcite deepslate purple_dye gray_dye white_dye black_dye candle gold_ingot "
+                + "gold_nugget dark_oak_planks dark_oak_slab stick glass_pane compass blue_dye green_dye book "
+                + "chain crying_obsidian").split(" ")) available.add("minecraft:" + item);
+        for (var item : ("lumite_dust oxidized_copper_ingot infused_glowstone_dust steel_ingot infused_lumite_shard "
+                + "iron_gear polished_crying_obsidian").split(" ")) available.add("luminancy:" + item);
         expand(crafting, expected, available);
     }
 
@@ -187,15 +226,15 @@ public final class Audit {
         }
     }
 
-    private static void checkLuminite() throws IOException {
-        var stone = Textures.source("stone");
-        var bricks = Textures.source("stone_bricks");
-        var polished = Textures.source("polished_luminite");
+    private static void checkStone(Architecture.Stone material) throws IOException {
+        var stone = Textures.source(material, Textures.Face.NATURAL);
+        var bricks = Textures.source(material, Textures.Face.BRICKS);
+        var polished = Textures.source(material, Textures.Face.POLISHED);
         var palette = new HashSet<Integer>();
         for (var source : List.of(stone, bricks, polished))
             for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) palette.add(source.getRGB(x,y));
 
-        for (var style : List.of("luminite", "polished_luminite")) {
+        for (var style : List.of(material.id(), "polished_" + material.id())) {
             var base = style.startsWith("polished") ? polished : stone;
             for (var face : List.of("front", "side", "top")) {
                 var block = sprite(style + "_block_" + face);
@@ -203,7 +242,7 @@ public final class Audit {
                 var small = sprite(style + "_small_bricks_" + face);
                 for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++) {
                     int u = x/2, v = y/2;
-                    check(block.getRGB(x,y) == base.getRGB(u,v), "Luminite source " + style + " " + face);
+                    check(block.getRGB(x,y) == base.getRGB(u,v), "Stone source " + style + " " + face);
                     boolean seam = v % 8 == 7 || u == (v < 8 ? 15 : 7);
                     if (base == stone || seam)
                         check(brick.getRGB(x,y) == bricks.getRGB(u,v), "Brick source " + style + " " + face);
@@ -218,7 +257,7 @@ public final class Audit {
                 if (!path.startsWith(prefix + style + "_")) continue;
                 var image = sprite(path.substring(prefix.length()));
                 for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++)
-                    check(palette.contains(image.getRGB(x,y)), "Unexpected plum color in " + path);
+                    check(palette.contains(image.getRGB(x,y)), "Unexpected stone color in " + path);
             }
         }
     }
@@ -291,6 +330,12 @@ public final class Audit {
             }
         }
         if (id.endsWith("_obelisk")) {
+            String name = id.substring((NS + "block/").length());
+            String stone = name.equals("crying_obsidian_obelisk") ? "minecraft:block/crying_obsidian"
+                    : NS + "block/" + name.replace("_obelisk", "_block_top");
+            check(textures.get("stone").getAsString().equals(stone)
+                    && textures.get("particle").getAsString().equals("#stone")
+                    && json(CLIENT + "models/item/" + name).get("parent").getAsString().equals(id), "Obelisk " + name);
             check(model.get("loader").getAsString().equals("forge:obj")
                     && model.get("model").getAsString().equals(NS+"models/obelisk.obj")
                     && paths.contains(CLIENT+"models/obelisk.obj") && paths.contains(CLIENT+"models/obelisk.mtl"), id);

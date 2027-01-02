@@ -20,19 +20,35 @@ final class Textures {
     private final boolean pale;
     private final int[] metal;
     private final int joint;
-    private final BufferedImage plum, bricks;
+    private final BufferedImage stoneFace, bricks;
 
     private Textures(Style style) throws IOException {
         this.style = style;
         pale = style.stone() == Stone.ALABASTITE;
         metal = style.metal() == Metal.GILDED ? GOLD : VERDIGRIS;
-        plum = pale ? null : source(style.polished() ? "polished_luminite" : "stone");
-        bricks = pale ? null : source("stone_bricks");
+        stoneFace = pale ? null : source(style.stone(), style.polished() ? Face.POLISHED : Face.NATURAL);
+        bricks = pale ? null : source(style.stone(), Face.BRICKS);
         joint = pale ? 0x957e90 : bricks.getRGB(15, 0);
     }
 
-    static BufferedImage source(String name) throws IOException {
-        String path = "/luminite/" + name + "_plum.png";
+    enum Face { NATURAL, BRICKS, POLISHED }
+
+    static BufferedImage source(Stone stone, Face face) throws IOException {
+        String id = stone.id();
+        String name = switch (stone) {
+            case ALABASTITE -> throw new IllegalArgumentException("Alabastite uses procedural textures");
+            case LUMINITE -> switch (face) {
+                case NATURAL -> "stone_plum";
+                case BRICKS -> "stone_bricks_plum";
+                case POLISHED -> "polished_luminite_plum";
+            };
+            case TENEBRIS, LYSIUM, VELSLATE, CORSLATE -> switch (face) {
+                case NATURAL -> id;
+                case BRICKS -> id + "_bricks";
+                case POLISHED -> "polished_" + id;
+            };
+        };
+        String path = "/" + id + "/" + name + ".png";
         try (var in = Textures.class.getResourceAsStream(path)) {
             if (in == null) throw new IOException("Missing " + path);
             var image = ImageIO.read(in);
@@ -77,7 +93,7 @@ final class Textures {
     }
 
     private int stone(int x, int y) {
-        if (!pale) return plum.getRGB(x/2, y/2);
+        if (!pale) return stoneFace.getRGB(x/2, y/2);
         int grain = fleck(x / 2, y / 2);
         if (style.polished()) {
             int base = 0xe7d5cd;
@@ -98,7 +114,7 @@ final class Textures {
 
     // Keep the original stagger and one-pixel mortar. For the smaller bond,
     // sample both ends of each four-pixel span, including the seam at 7 or 15.
-    private int plumBrick(boolean small, int x, int y) {
+    private int sampleBrick(boolean small, int x, int y) {
         int u = small ? smallSample(x) : x;
         int v = small ? smallSample(y) : y;
         int across = (u + (v < 8 ? 0 : 8)) % 16;
@@ -109,7 +125,7 @@ final class Textures {
         // interior grain where a brick continues across a block boundary.
         int px = across == 0 ? 0 : Math.min(14, Math.max(1, x));
         int py = v % 8 == 0 ? 0 : y;
-        return plum.getRGB(px,py);
+        return stoneFace.getRGB(px,py);
     }
 
     private static int smallSample(int p) {
@@ -117,7 +133,7 @@ final class Textures {
     }
 
     private int bond(Form family, String face, int x, int y) {
-        if (!pale && family != BLOCK) return plumBrick(family == SMALL_BRICKS, x/2, y/2);
+        if (!pale && family != BLOCK) return sampleBrick(family == SMALL_BRICKS, x/2, y/2);
         int base = stone(x, y);
         if (family == BLOCK) return base;
         boolean small = family == SMALL_BRICKS;
@@ -150,7 +166,7 @@ final class Textures {
             if (u == (31-inset)/2) u = 15;
             if (v == top/2) v = 0;
             if (v == bottom/2) v = 15;
-            return plum.getRGB(u,v);
+            return stoneFace.getRGB(u,v);
         }
         return edge(bond(family,face,x,y), x,y,inset,top,31-inset,bottom);
     }
@@ -223,7 +239,7 @@ final class Textures {
     private int highlight(int position) {
         // The last pixel of the top course is mortar, not an illuminated edge.
         int u = Math.min(position/2, 14);
-        return (style.polished() ? plum : bricks).getRGB(u,0);
+        return (style.polished() ? stoneFace : bricks).getRGB(u,0);
     }
 
     private int step(int x, int y) {

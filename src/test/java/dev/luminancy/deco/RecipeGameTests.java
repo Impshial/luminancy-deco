@@ -22,12 +22,12 @@ public final class RecipeGameTests {
     private final ServerLevel level;
     private final RecipeManager recipes;
     private final Set<ResourceLocation> seen = new HashSet<>();
-    private final List<CraftingRecipe> shaped;
+    private final List<CraftingRecipe> crafting;
 
     private RecipeGameTests(ServerLevel level) {
         this.level = level;
         recipes = level.getRecipeManager();
-        shaped = recipes.getAllRecipesFor(RecipeType.CRAFTING).stream()
+        crafting = recipes.getAllRecipesFor(RecipeType.CRAFTING).stream()
                 .filter(recipe -> recipe.getId().getNamespace().equals(ID)).toList();
     }
 
@@ -41,12 +41,13 @@ public final class RecipeGameTests {
 
     private void verify() {
         var furniture = EnumSet.allOf(Furnishing.class).stream().map(Furnishing::id).toList();
-        var architecture = shaped.stream().filter(r -> !furniture.contains(r.getId().getPath())).toList();
-        check(architecture.size() == 336 && architecture.stream().allMatch(r -> r instanceof ShapedRecipe),
-                "Expected 336 shaped recipes");
-        check(shaped.size() == 355, "Expected an additional 19 furnishing recipes");
+        var architecture = crafting.stream().filter(r -> !furniture.contains(r.getId().getPath())
+                && !r.getId().getPath().endsWith("_dye")).toList();
+        check(architecture.size() == 1008 && architecture.stream().allMatch(r -> r instanceof ShapedRecipe),
+                "Expected 1008 shaped architecture recipes");
+        check(crafting.size() == 1035, "Expected 23 additional furnishing recipes and 4 dyes");
         check(recipes.getAllRecipesFor(RecipeType.STONECUTTING).stream()
-                .filter(r -> r.getId().getNamespace().equals(ID)).count() == 264, "Wrong stonecutting count");
+                .filter(r -> r.getId().getNamespace().equals(ID)).count() == 792, "Wrong stonecutting count");
         for (Style style : STYLES) {
             var full = item(style, BLOCK);
             pair(style, BRICKS, BLOCK, null, "##");
@@ -58,8 +59,12 @@ public final class RecipeGameTests {
             pair(style, SQUARE_TILE, SLAB, null, "##", "##");
             if (!style.polished()) {
                 if (style.metal() == Metal.NONE) {
-                    Item base = style.stone() == Stone.LUMINITE ? Items.STONE : Items.CALCITE;
-                    ring(base, Luminancy.LUMITE_DUST.get(), full);
+                    switch (style.stone()) {
+                        case LUMINITE -> ring(Items.STONE, Luminancy.LUMITE_DUST.get(), full);
+                        case ALABASTITE -> ring(Items.CALCITE, Luminancy.LUMITE_DUST.get(), full);
+                        case TENEBRIS, LYSIUM -> dyedRing(style, Items.STONE, full);
+                        case VELSLATE, CORSLATE -> dyedRing(style, Items.DEEPSLATE, full);
+                    }
                 }
                 var polished = item(new Style(style.stone(), true, style.metal()), BLOCK);
                 craft(full, null, polished, 4, "##", "##");
@@ -88,7 +93,62 @@ public final class RecipeGameTests {
         }
         for (var wrong : List.of(Items.COBBLESTONE, Items.DIORITE))
             reject(grid(wrong,Luminancy.LUMITE_DUST.get(),3,0,0,"###","#X#","###"));
-        check(seen.size() == 600, "Missing or duplicate routes " + seen.size());
+        check(seen.size() == 1800, "Missing or duplicate routes " + seen.size());
+    }
+
+    private void dyedRing(Style style, Item base, Item result) {
+        var dye = ForgeRegistries.ITEMS.getValue(ResourceLocation.fromNamespaceAndPath(ID, style.stone().dyeId()));
+        ring(base, dye, result);
+        for (var wrong : List.of(Items.COBBLED_DEEPSLATE, Items.POLISHED_DEEPSLATE, Items.DEEPSLATE_BRICKS,
+                Items.SMOOTH_STONE, Items.STONE_BRICKS, Items.CALCITE, base == Items.STONE ? Items.DEEPSLATE : Items.STONE,
+                item(style,BRICKS), item(new Style(style.stone(),true,Metal.NONE),BLOCK)))
+            reject(grid(wrong,dye,3,0,0,"###","#X#","###"));
+        for (var vanilla : DyeColor.values())
+            reject(grid(base,DyeItem.byColor(vanilla),3,0,0,"###","#X#","###"));
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void materialDyes(GameTestHelper h) {
+        var test = new RecipeGameTests(h.getLevel());
+        test.dye("tenebris_dye", Items.PURPLE_DYE, Items.GRAY_DYE);
+        test.dye("lysium_dye", Items.PURPLE_DYE, Items.WHITE_DYE);
+        test.dye("velslate_dye", Items.PURPLE_DYE, Items.BLACK_DYE);
+        test.dye("corslate_dye", Items.GREEN_DYE, Items.BLACK_DYE);
+        var deepslate = new SimpleContainer(new ItemStack(Items.COBBLED_DEEPSLATE));
+        var smelt = test.recipes.getRecipeFor(RecipeType.SMELTING, deepslate, h.getLevel()).orElseThrow();
+        h.assertTrue(smelt.assemble(deepslate, h.getLevel().registryAccess()).is(Items.DEEPSLATE), "Smelt deepslate");
+        h.succeed();
+    }
+
+    private void dye(String name, Item color, Item shade) {
+        var id = ResourceLocation.fromNamespaceAndPath(ID, name);
+        var output = ForgeRegistries.ITEMS.getValue(id);
+        check(recipes.byKey(id).orElseThrow() instanceof ShapelessRecipe, name);
+        var ingredients = List.of(Luminancy.LUMITE_DUST.get(), color, shade);
+        for (int size : List.of(2,3)) {
+            var grid = new TransientCraftingContainer(FakePlayerFactory.getMinecraft(level).inventoryMenu,size,size);
+            // Every slot permutation, including all 2x2 offsets within the table.
+            for (int a=0;a<size*size;a++) for (int b=0;b<size*size;b++) for (int c=0;c<size*size;c++) {
+                if (a==b || a==c || b==c) continue;
+                grid.setItem(a,new ItemStack(ingredients.get(0)));
+                grid.setItem(b,new ItemStack(color));
+                grid.setItem(c,new ItemStack(shade));
+                check(match(grid,output,1).equals(id), "Overlapping dye " + id);
+                grid.clearContent();
+            }
+            for (int i=0;i<3;i++) grid.setItem(i,new ItemStack(ingredients.get(i)));
+            grid.setItem(3,new ItemStack(Items.GRAY_DYE));
+            reject(grid);
+            grid.setItem(3,ItemStack.EMPTY);
+            for (int i=0;i<3;i++) {
+                for (var wrong : List.of(Items.AIR, Items.INK_SAC, Items.LIGHT_GRAY_DYE, Items.BONE_MEAL,
+                        ingredients.get((i+1)%3))) {
+                    grid.setItem(i,new ItemStack(wrong));
+                    reject(grid);
+                }
+                grid.setItem(i,new ItemStack(ingredients.get(i)));
+            }
+        }
     }
 
     private static Item item(Style style, Form form) {
@@ -190,7 +250,7 @@ public final class RecipeGameTests {
     }
 
     private void reject(TransientCraftingContainer grid) {
-        for (var recipe : shaped) if (recipe.matches(grid,level))
+        for (var recipe : crafting) if (recipe.matches(grid,level))
             throw new AssertionError("Invalid ingredients accepted by " + recipe.getId());
     }
 

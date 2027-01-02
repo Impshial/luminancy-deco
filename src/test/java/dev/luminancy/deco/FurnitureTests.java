@@ -48,6 +48,18 @@ public final class FurnitureTests {
             var state = b.defaultBlockState();
             var loot = Block.getDrops(state,level,pos,null,null,new ItemStack(Items.DIAMOND_PICKAXE));
             h.assertTrue(loot.size()==1 && loot.get(0).is(b.asItem()) && loot.get(0).getCount()==1, "Loot " + piece);
+            if (piece.obeliskStone != null) {
+                var model = block(LUMINITE_OBELISK).defaultBlockState();
+                var placed = ((BlockItem)b.asItem()).place(click(player,piece,pos,Direction.UP));
+                h.assertTrue(placed.consumesAction() && level.getBlockState(pos.above()).is(b), "Obelisk " + piece);
+                for (var rotation : Rotation.values()) {
+                    var rotated = state.rotate(rotation);
+                    h.assertTrue(rotated.getValue(HORIZONTAL_FACING) == rotation.rotate(Direction.SOUTH)
+                            && rotated.getCollisionShape(level,pos).toAabbs().equals(model.getCollisionShape(level,pos).toAabbs())
+                            && rotated.getShape(level,pos).toAabbs().equals(model.getShape(level,pos).toAabbs()), "Obelisk shape " + piece);
+                }
+                level.removeBlock(pos.above(), false);
+            }
             if (piece.tabletop()) {
                 var ctx = click(player,piece,pos,Direction.UP);
                 h.assertTrue(((BlockItem)b.asItem()).place(ctx).consumesAction() && level.getBlockState(pos.above()).is(b),
