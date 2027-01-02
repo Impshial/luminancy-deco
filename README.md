@@ -1,8 +1,10 @@
 # Luminancy Deco
 
-Version 0.4.2 includes 204 architectural blocks and 19 furnishings. All 223 blocks are obtainable through 355 crafting recipes. The 264 stonecutting recipes are optional shortcuts for architecture.
+Version 0.4.3 includes 204 architectural blocks and 19 furnishings. All 223 blocks are obtainable through 355 crafting recipes. The 264 stonecutting recipes are optional shortcuts for architecture.
 
 Luminite is plum purple. Alabastite is warm ivory. Each stone has natural and polished surfaces, with plain, gilded and patinated versions of each.
+
+Gilded and patinated stone and brick blocks, slabs and stairs have a centered stud on all four sides of the metal band.
 
 ## Requirements
 

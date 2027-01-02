@@ -155,7 +155,7 @@ final class Textures {
         return edge(bond(family,face,x,y), x,y,inset,top,31-inset,bottom);
     }
 
-    // Six by six stepped stud, centered over a single two-sample belt.
+    // Stepped stud centered over a single two-sample belt.
     private int belt(int base, int x, int relativeY, boolean stud) {
         if (style.metal() == Metal.NONE) return base;
         int dx = Math.abs(x * 2 - 31), dy = Math.abs(relativeY * 2 + 1);
@@ -181,8 +181,6 @@ final class Textures {
         });
         for (String face : new String[]{"front", "side", "half", "return", "riser", "post", "arm"}) {
             boolean half = face.equals("half") || face.equals("return");
-            boolean stud = face.equals("front") || face.equals("half") || face.equals("post")
-                    || (family == SMALL_BRICKS && (face.equals("side") || face.equals("return")));
             String bond = face.equals("return") ? "side" : face.equals("arm") ? "post" : face;
             paint(prefix + face, (x,y) -> {
                 int left = face.equals("post") ? 8 : 0;
@@ -190,7 +188,8 @@ final class Textures {
                 int bottom = face.equals("riser") ? 15 : 31;
                 int background = surface(family,bond,x,y,left,top,bottom);
                 if (face.equals("riser")) return background;
-                return belt(background, x, y - (half ? 24 : 16), stud);
+                // Only wall arms carry the band without a stud. The post has its own.
+                return belt(background, x, y - (half ? 24 : 16), !face.equals("arm"));
             });
         }
     }

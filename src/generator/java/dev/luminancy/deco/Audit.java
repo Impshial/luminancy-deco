@@ -227,8 +227,21 @@ public final class Audit {
         for (String style : STYLES) {
             String plain = style.replaceFirst("^(patinated|gilded)_", "");
             if (style.equals(plain)) continue;
+            for (String family : List.of("block", "bricks", "small_bricks")) {
+                for (String face : List.of("front", "side", "half", "return")) {
+                    String part = "_" + family + "_" + face;
+                    var raw = sprite(plain + part);
+                    var finished = sprite(style + part);
+                    // Slabs and stairs share the half-height band. Sample the stud
+                    // above and below the stripe, where a plain band leaves stone.
+                    int center = face.equals("half") || face.equals("return") ? 24 : 16;
+                    for (int x : new int[]{15, 16}) for (int y : new int[]{center - 3, center + 2})
+                        check(raw.getRGB(x,y) != finished.getRGB(x,y), "Missing stud on " + style + part);
+                }
+            }
             for (String part : List.of("flutes", "step", "trim", "block_top", "bricks_top", "small_bricks_top",
-                    "block_tread", "bricks_tread", "small_bricks_tread")) {
+                    "block_tread", "bricks_tread", "small_bricks_tread",
+                    "block_riser", "bricks_riser", "small_bricks_riser")) {
                 var raw = sprite(plain + "_" + part);
                 var finished = sprite(style + "_" + part);
                 for (int x = 0; x < 32; x++) for (int y = 0; y < 32; y++) {
